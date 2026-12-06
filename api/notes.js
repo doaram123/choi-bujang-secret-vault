@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+﻿import { createClient } from '@supabase/supabase-js';
 
 export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
