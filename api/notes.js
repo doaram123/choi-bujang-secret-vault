@@ -6,8 +6,8 @@ export default async function handler(request, response) {
     return response.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL?.trim();
+  const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY?.trim();
 
   if (!supabaseUrl || !supabaseSecretKey) {
     return response.status(500).json({ error: 'SERVER_CONFIG_MISSING' });
@@ -24,14 +24,21 @@ export default async function handler(request, response) {
       .order('id', { ascending: true });
 
     if (error) {
-      return response.status(502).json({ error: 'DATABASE_QUERY_FAILED' });
+      return response.status(502).json({
+        error: 'DATABASE_QUERY_FAILED',
+        code: error.code,
+        message: error.message,
+      });
     }
 
     return response.status(200).json({
       sampleMarker: 'SAMPLE_NOTE_1',
       notes: data ?? [],
     });
-  } catch {
-    return response.status(500).json({ error: 'INTERNAL_SERVER_ERROR' });
+  } catch (err) {
+    return response.status(500).json({
+      error: 'INTERNAL_SERVER_ERROR',
+      message: err?.message || 'unknown',
+    });
   }
 }
