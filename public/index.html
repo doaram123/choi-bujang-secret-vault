@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BYTE BACK | ??? ??? (5??)</title>
+  <title>BYTE BACK | 보호된 자료실 (5단계)</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
@@ -30,41 +30,41 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK ? 5?? ?? ?? ?? ??</div>
-    <h1>???</h1>
-    <p>????? ??????? ?? ?? ?? ???? ?? ?? ?? ? ?? ??? Vercel ?? ??? ???? ?????.</p>
+    <div class="eyebrow">BYTE BACK · 5단계 자료 요청 단일 창구</div>
+    <h1>자료실</h1>
+    <p>브라우저가 데이터베이스나 공개 키로 직접 접근하지 않고 모든 인증 및 자료 요청을 Vercel 서버 함수를 통해서만 처리합니다.</p>
 
     <section class="card" id="auth-section">
-      <div id="auth-status" class="status-badge">???? ??</div>
+      <div id="auth-status" class="status-badge">로그아웃 상태</div>
       <form id="login-form">
-        <h2>??? ? ???? ???</h2>
+        <h2>이메일 · 비밀번호 로그인</h2>
         <div class="row">
-          <input id="email-input" type="email" placeholder="??? ??" required autocomplete="username">
-          <input id="password-input" type="password" placeholder="????" required autocomplete="current-password">
+          <input id="email-input" type="email" placeholder="이메일 주소" required autocomplete="username">
+          <input id="password-input" type="password" placeholder="비밀번호" required autocomplete="current-password">
         </div>
-        <button type="submit">???</button>
+        <button type="submit">로그인</button>
         <div id="auth-error" class="error-msg" role="alert"></div>
       </form>
       <div id="logged-in-bar" hidden>
         <p id="user-label"></p>
-        <button type="button" id="logout-btn" class="secondary">????</button>
+        <button type="button" id="logout-btn" class="secondary">로그아웃</button>
       </div>
     </section>
 
-    <div class="notice">?? DB ??? ?? ??? ??????, ?? ??????????? ??? ?? ??? ?????? ??? ????.</div>
+    <div class="notice">직접 DB 테이블 접근 권한이 회수되었으며, 모든 읽기·추가·수정·삭제 요청은 서버 함수의 신원·소유자 검증을 거칩니다.</div>
 
     <section class="card" id="editor-section" hidden>
-      <h2>?? ?? ??</h2>
+      <h2>가상 메모 추가</h2>
       <form id="create-form">
         <div class="row">
-          <input id="note-title" type="text" placeholder="?? ??" required>
-          <textarea id="note-body" rows="3" placeholder="?? ??" required></textarea>
+          <input id="note-title" type="text" placeholder="메모 제목" required>
+          <textarea id="note-body" rows="3" placeholder="메모 내용" required></textarea>
         </div>
-        <button type="submit">?? ??</button>
+        <button type="submit">메모 저장</button>
       </form>
     </section>
 
-    <ul id="notes" aria-live="polite"><li>??? ? ??? ??? ? ????.</li></ul>
+    <ul id="notes" aria-live="polite"><li>로그인 후 자료를 불러올 수 있습니다.</li></ul>
   </main>
 
   <script type="module">
@@ -98,10 +98,10 @@
 
     async function loadNotes() {
       if (!currentSession) {
-        renderMessage('????? ?? ??? ? ? ????. (??? ??)');
+        renderMessage('로그인하지 않아 자료를 볼 수 없습니다. (로그인 필요)');
         return;
       }
-      renderMessage('??? ???? ????.');
+      renderMessage('자료를 불러오는 중입니다.');
       try {
         const res = await fetch('/api/notes', {
           cache: 'no-store',
@@ -109,11 +109,11 @@
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(`??? ?? ? ????. (${err.error || res.status})`);
+          throw new Error(`자료를 읽을 수 없습니다. (${err.error || res.status})`);
         }
         const data = await res.json();
         if (!Array.isArray(data.notes) || data.notes.length === 0) {
-          renderMessage('??? ?? ??? ????.');
+          renderMessage('표시할 가상 메모가 없습니다.');
           return;
         }
         notesList.replaceChildren(...data.notes.map((note) => {
@@ -129,11 +129,11 @@
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
           editBtn.className = 'secondary';
-          editBtn.textContent = '??';
+          editBtn.textContent = '수정';
           editBtn.addEventListener('click', async () => {
-            const nextTitle = prompt('? ??? ?????', note.title);
+            const nextTitle = prompt('새 제목을 입력하세요', note.title);
             if (nextTitle === null) return;
-            const nextBody = prompt('? ??? ?????', note.body ?? note.content ?? '');
+            const nextBody = prompt('새 내용을 입력하세요', note.body ?? note.content ?? '');
             if (nextBody === null) return;
             const updateRes = await fetch(`/api/notes/${encodeURIComponent(note.id)}`, {
               method: 'PUT',
@@ -146,7 +146,7 @@
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'danger';
-          delBtn.textContent = '??';
+          delBtn.textContent = '삭제';
           delBtn.addEventListener('click', async () => {
             const delRes = await fetch(`/api/notes/${encodeURIComponent(note.id)}`, {
               method: 'DELETE',
@@ -172,13 +172,13 @@
       } catch {}
       authError.textContent = '';
       if (session?.user) {
-        authStatus.textContent = '????';
+        authStatus.textContent = '로그인됨';
         loginForm.hidden = true;
         loggedInBar.hidden = false;
         editorSection.hidden = false;
-        userLabel.textContent = `??? ???: ${session.user.email || session.user.id}`;
+        userLabel.textContent = `로그인 사용자: ${session.user.email || session.user.id}`;
       } else {
-        authStatus.textContent = '???? ??';
+        authStatus.textContent = '로그아웃 상태';
         loginForm.hidden = false;
         loggedInBar.hidden = true;
         editorSection.hidden = true;
@@ -199,7 +199,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        authError.textContent = `??? ??: ${data.error || res.status}`;
+        authError.textContent = `로그인 실패: ${data.error || res.status}`;
         return;
       }
       updateAuthUI(data);
