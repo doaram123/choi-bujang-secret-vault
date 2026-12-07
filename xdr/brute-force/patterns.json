@@ -1,0 +1,17 @@
+﻿[
+  {
+    "name": "t1110_high_volume_credential_brute_force",
+    "condition": "MITRE T1110 경보이면서 규칙 수준 10 이상이고 짧은 시간 내 로그인 실패 15건 이상 또는 다수 계정(accounts) 연속 대입이 관측된 경우",
+    "evidence": "MITRE ATT&CK T1110(Brute Force): 단일 출발지 또는 단일 계정에 대한 대량 연속 로그인 실패는 자동화된 무차별 대입 공격의 전형적 징후임"
+  },
+  {
+    "name": "t1110_low_volume_ambiguous_login_failures",
+    "condition": "MITRE T1110 경보이면서 규칙 수준 5~9 또는 로그인 실패 3~14건 수준의 경미한 반복 실패가 관측된 경우",
+    "evidence": "MITRE ATT&CK T1110(Brute Force): 소규모 연속 로그인 실패는 실제 사용자 오타와 초기 정찰 시도가 혼재할 수 있어 탐지 알림(alert)으로 분류함"
+  },
+  {
+    "name": "benign_authentication_activity",
+    "condition": "규칙 수준 3 이하이고 MITRE 공격 기법이 없으며 정상 로그인·로그아웃·단발성 1회 실패 후 성공인 경우",
+    "evidence": "MITRE ATT&CK T1110 비해당 정상 인증 행위: 일상적인 세션 유지 및 정상 로그인 이벤트는 차단 없이 기록(record)으로 처리함"
+  }
+]
