@@ -40,3 +40,7 @@
 - Supabase Auth 이메일·비밀번호 로그인 및 로그아웃 적용
 - `src/verify-login.mjs` 기반 서버 API(`GET/POST /api/notes`, `GET/PUT/DELETE /api/notes/:id`) 토큰 검증
 - 다시 실행: `npm install` 후 `npm run build` 및 `npm run bundle`
+## 4?? ???
+- ???? `owner_id` ??? ??(`GET/POST /api/notes`, `GET/PUT/DELETE /api/notes/:id`) ??
+- Supabase `public.notes` ??? RLS(`auth.uid() = owner_id`) ? `authenticated` ?? ?? ??
+- ?? ??: `npm install` ? `npm run build` ? `npm run bundle`

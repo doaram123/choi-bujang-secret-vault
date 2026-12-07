@@ -1,4 +1,4 @@
-﻿import { randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
@@ -50,6 +50,7 @@ export default async function handler(request, response) {
     const { data, error } = await supabase
       .from('notes')
       .select('id, title, content')
+      .eq('owner_id', principal.userId)
       .order('created_at', { ascending: true });
 
     if (error) {
@@ -69,7 +70,7 @@ export default async function handler(request, response) {
     });
   }
 
-  // POST: 새 메모 생성
+  // POST: ?? ??? owner_id? ???? ??? principal.userId?? ??
   const payload = typeof request.body === 'string' ? JSON.parse(request.body || '{}') : (request.body ?? {});
   const title = typeof payload.title === 'string' ? payload.title.trim() : '';
   const bodyText = typeof payload.body === 'string'

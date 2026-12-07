@@ -49,28 +49,36 @@ export default async function handler(request, response) {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
 
-  if (request.method === 'GET') {
-    const { data, error } = await supabase
-      .from('notes')
-      .select('id, title, content')
-      .eq('id', noteId)
-      .maybeSingle();
+  // ?? ? ?? ? ??? ??
+  const { data: existing, error: fetchError } = await supabase
+    .from('notes')
+    .select('id, owner_id, title, content')
+    .eq('id', noteId)
+    .maybeSingle();
 
-    if (error) {
-      return response.status(502).json({ error: 'DATABASE_QUERY_FAILED' });
-    }
-    if (!data) {
-      return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
-    }
+  if (fetchError) {
+    return response.status(502).json({ error: 'DATABASE_QUERY_FAILED' });
+  }
+  if (!existing) {
+    return response.status(404).json({ error: 'NOTE_NOT_FOUND' });
+  }
+  if (existing.owner_id !== principal.userId) {
+    return response.status(403).json({ error: 'FORBIDDEN_NOTE_OWNER' });
+  }
+
+  if (request.method === 'GET') {
     return response.status(200).json({
-      id: String(data.id),
-      title: data.title,
-      body: data.content,
+      id: String(existing.id),
+      title: existing.title,
+      body: existing.content,
     });
   }
 
   if (request.method === 'PUT') {
     const payload = typeof request.body === 'string' ? JSON.parse(request.body || '{}') : (request.body ?? {});
+    if (payload.owner_id !== undefined && payload.owner_id !== principal.userId) {
+      return response.status(403).json({ error: 'FORBIDDEN_OWNER_CHANGE' });
+    }
     const title = typeof payload.title === 'string' ? payload.title.trim() : '';
     const bodyText = typeof payload.body === 'string'
       ? payload.body.trim()
@@ -82,8 +90,9 @@ export default async function handler(request, response) {
 
     const { data, error } = await supabase
       .from('notes')
-      .update({ title, content: bodyText })
+      .update({ title, content: bodyText, owner_id: principal.userId })
       .eq('id', noteId)
+      .eq('owner_id', principal.userId)
       .select('id, title, content')
       .maybeSingle();
 
@@ -105,6 +114,7 @@ export default async function handler(request, response) {
     .from('notes')
     .delete()
     .eq('id', noteId)
+    .eq('owner_id', principal.userId)
     .select('id')
     .maybeSingle();
 
