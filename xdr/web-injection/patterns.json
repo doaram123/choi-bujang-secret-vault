@@ -1,0 +1,17 @@
+﻿[
+  {
+    "name": "t1190_repeated_web_injection_probe",
+    "condition": "MITRE T1190 경보이면서 규칙 수준 10 이상이고 SQL 구문·스크립트 태그·경로 상위 이동·명령 구분자 표식이 동일 출발지에서 8회 이상 반복된 경우",
+    "evidence": "MITRE ATT&CK T1190(Exploit Public-Facing Application): 외부 공개 웹 입력 인자에 SQL·스크립트·경로 이탈 구문을 반복 주입하는 자동화 악용 시도임"
+  },
+  {
+    "name": "t1190_single_or_keyword_ambiguous_query",
+    "condition": "MITRE T1190 경보이면서 규칙 수준 5~9이고 반복 횟수가 1회이거나 일반 수업명(select/script/sql) 검색과 혼재된 경우",
+    "evidence": "MITRE ATT&CK T1190(Exploit Public-Facing Application): 단발성 특수문자나 정상 교육 키워드는 오탐 가능성이 있어 차단 대신 알림(alert)으로 분류함"
+  },
+  {
+    "name": "benign_web_application_request",
+    "condition": "규칙 수준 3 이하이고 MITRE 공격 표식이 없으며 정상 화면·공지·메모·검색 조회인 경우",
+    "evidence": "MITRE ATT&CK T1190 비해당 정상 웹 요청: 일상적인 서비스 이용 로그는 차단 없이 기록(record)으로 처리함"
+  }
+]
