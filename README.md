@@ -35,3 +35,8 @@
 
 ### 3. 과거 공개 이력의 한계
 - 1단계에서 공개 GitHub 저장소에 기록된 이전 커밋 이력과 옛 Vercel 배포 이력은 삭제되지 않고 남아 있으므로, 과거 노출 이력이 완전히 해소된 것은 아닙니다.
+
+## 3단계 저장점
+- Supabase Auth 이메일·비밀번호 로그인 및 로그아웃 적용
+- `src/verify-login.mjs` 기반 서버 API(`GET/POST /api/notes`, `GET/PUT/DELETE /api/notes/:id`) 토큰 검증
+- 다시 실행: `npm install` 후 `npm run build` 및 `npm run bundle`
