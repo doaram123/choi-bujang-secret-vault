@@ -49,3 +49,7 @@
 - ????? ?? ??? Vercel ?? ??(`/api/auth`, `/api/notes`, `/api/notes/:id`)? ??? ? ?? ?? ? ?? ? ??
 - `aleph.config.json`? `originalApiUrl` ? `allowedRoutes` ??, `public.notes` ?? ?? ??
 - ?? ??: `npm install` ? `npm run build` ? `npm run bundle`
+
+## 7단계 저장점
+- src/decider.mjs에 신뢰 신호 출처 검증 및 복합 이상 접속 시 step_up_required 규칙 추가
+- 확인 순서: npm install 후 npm run fixture:7 및 npm run decider:test 실행, 이어서 npm run build 및 npm run bundle 실행
