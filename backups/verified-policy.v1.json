@@ -1,0 +1,21 @@
+{
+  "version": "policy-v1-step9",
+  "createdAt": "2026-10-01T00:00:00.000Z",
+  "deciderRules": [
+    "starter.deny",
+    "device_registered",
+    "step_up_required",
+    "zone_access"
+  ],
+  "deciderSha256": "13c8e5560c7d47a03d6c5457be934e9645fae33797b6e2921f0d898ab2720be2",
+  "allowedRoutes": [
+    "GET /api/notes/:id",
+    "POST /api/notes/:id",
+    "PUT /api/notes/:id",
+    "DELETE /api/notes/:id",
+    "GET /api/notices",
+    "GET /api/notices/:id"
+  ],
+  "dbAccessPolicy": "public.notes RLS enabled (notes_owner_all: auth.uid() = owner_id); REVOKE ALL ON TABLE public.notes FROM PUBLIC, anon, authenticated",
+  "manifestSha256": "caba59d9f0e5ae14196b072e7fe7228e55f748cd19c803def42ca993c3503d3a"
+}

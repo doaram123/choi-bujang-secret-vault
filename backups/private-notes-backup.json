@@ -1,0 +1,10 @@
+{
+  "schema": "aleph.notes.backup.v1",
+  "targetNote": {
+    "id": "22222222-2222-4222-8222-222222222201",
+    "subjectAlias": "test_b_fixture",
+    "title": "B의 공개 시험 메모",
+    "content": "B 사용자 소유의 실습용 가상 메모 기록",
+    "contentSha256": "bdea34286b21493b48e423015193575bab8772ed67ba4730a32c92da8565602b"
+  }
+}

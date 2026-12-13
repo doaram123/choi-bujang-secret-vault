@@ -61,3 +61,12 @@
 ## 9단계 저장점
 - `src/detect.mjs`에 `at`·`method`·`identity.sub` 기반 10분 내 120건 초과 `GET` 폭주(`burst_read`) 탐지 및 `propose_revocation` 제안 구현
 - 확인 순서: `npm install` 후 `npm run detect:test`, `npm run decider:test`, `npm run fixture:7` 실행, 이어서 `npm run build` 및 `npm run bundle` 실행
+
+## 10단계 저장점
+- 안전 정책 사본·SHA-256 해시 검증 및 침공 차이 비교·복원 스크립트(`scripts/policy-recovery.mjs`) 구현
+- 복원 대상 시험 계정 B 가상 메모 ID: `22222222-2222-4222-8222-222222222201` (제목: `B의 공개 시험 메모`)
+- 단건 복원 서비스 및 경로: `notes` 서비스의 `POST /api/notes/restore` (`api/notes/restore.js`) — ID·소유자·내용 해시 대조 후 해당 1건만 복원하며 다른 메모와 감사 이력(`xdr/alerts.log`) 보존
+- 복구 뒤 1~9단계 정상·금지 요청 재실행 순서:
+  1. `npm install` 및 `node scripts/policy-recovery.mjs`로 안전 정책 무결성 및 복원 확인
+  2. `npm run decider:test`, `npm run fixture:7`, `npm run detect:test` 실행으로 6~9단계 판정·탐지 규칙 재검증
+  3. `npm run build` 및 `npm run bundle` 실행으로 배포 정적 화면과 API 차단 점검 재확인 (실제 시험 계정 B 토큰을 이용한 단건 복원 실측은 배포 환경에서 수행)
