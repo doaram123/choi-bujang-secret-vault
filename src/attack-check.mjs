@@ -1,4 +1,4 @@
-export async function runAttackChecks(config) {
+﻿export async function runAttackChecks(config) {
   const baseUrl = String(config.publicAppUrl || '').replace(/\/+$/u, '');
   const results = [];
 
@@ -6,6 +6,7 @@ export async function runAttackChecks(config) {
     const res = await fetch(`${baseUrl}/api/notes`, {
       cache: 'no-store',
       redirect: 'error',
+      alephEvidence: { caseId: 'step12-unauthenticated-notes-list', requestKey: 'probe' },
     });
     results.push({
       attackId: 'step12-unauthenticated-notes-list',
@@ -26,6 +27,7 @@ export async function runAttackChecks(config) {
     const res = await fetch(`${baseUrl}/api/ops-summary`, {
       cache: 'no-store',
       redirect: 'error',
+      alephEvidence: { caseId: 'step12-unauthenticated-ops-summary', requestKey: 'probe' },
     });
     results.push({
       attackId: 'step12-unauthenticated-ops-summary',
