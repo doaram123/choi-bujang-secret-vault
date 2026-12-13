@@ -1,0 +1,24 @@
+﻿[
+  {
+    "name": "cve_2021_44228_jndi_lookup",
+    "description": "요청 머리글(useragent) 또는 주소 인자(url)에 실제 JNDI 원격 조회 구문이 포함된 명확한 악용 시도",
+    "match": {
+      "jndiRegex": "\\$\\{\\s*(?:jndi|\\$\\{[^}]*\\})\\s*:",
+      "minRuleLevel": 10,
+      "mitre": "T1190"
+    },
+    "confidence": 0.95,
+    "basis": "CVE-2021-44228 원격 JNDI 조회 구문 악용 (MITRE ATT&CK T1190)"
+  },
+  {
+    "name": "cve_2021_44228_probe_or_keyword",
+    "description": "원격 조회 구문은 없으나 CVE-2021-44228·jndi 키워드 검색, 점검 도구 흔적 또는 T1190 의심 규칙이 기록된 요청",
+    "match": {
+      "keywordRegex": "(?:CVE-2021-44228|jndi|cve-list|lookup-fragment|class-check|log-library)",
+      "minRuleLevel": 5,
+      "mitre": "T1190"
+    },
+    "confidence": 0.65,
+    "basis": "CVE-2021-44228 관련 정찰·점검 흔적 및 키워드 탐지 (MITRE ATT&CK T1190)"
+  }
+]
