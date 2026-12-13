@@ -57,3 +57,7 @@
 ## 8단계 저장점
 - 메모(`note:<id>`), 반 공지(`notice:<id>`), 강사 자료(`instructor:<id>`) 구역 분리 및 `src/decider.mjs` `zone_access` 규칙 적용
 - 확인 순서: `npm install` 후 `npm run fixture:7` 및 `npm run decider:test` 실행, 이어서 `npm run build` 및 `npm run bundle` 실행
+
+## 9단계 저장점
+- `src/detect.mjs`에 `at`·`method`·`identity.sub` 기반 10분 내 120건 초과 `GET` 폭주(`burst_read`) 탐지 및 `propose_revocation` 제안 구현
+- 확인 순서: `npm install` 후 `npm run detect:test`, `npm run decider:test`, `npm run fixture:7` 실행, 이어서 `npm run build` 및 `npm run bundle` 실행
