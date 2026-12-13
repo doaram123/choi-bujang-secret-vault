@@ -70,6 +70,12 @@
       </div>
     </section>
 
+    <section class="card" id="ops-room-section" hidden>
+      <h2>탈환 작전실 요약 (실측 상태 · 미실행 구분)</h2>
+      <p>실제 서버 API(/api/ops-summary) 응답으로 확인된 판정·탐지·회수·복구 요약이며 가상 메모 본문은 표시하지 않습니다.</p>
+      <ul id="ops-summary-list"></ul>
+    </section>
+
     <section class="card" id="editor-section" hidden>
       <h2>가상 메모 추가</h2>
       <form id="create-form">
@@ -100,6 +106,8 @@
     const deviceError = document.querySelector('#device-error');
     const approveDeviceBtn = document.querySelector('#approve-device-btn');
     const logoutBtn = document.querySelector('#logout-btn');
+    const opsRoomSection = document.querySelector('#ops-room-section');
+    const opsSummaryList = document.querySelector('#ops-summary-list');
     const editorSection = document.querySelector('#editor-section');
     const createForm = document.querySelector('#create-form');
     const notesList = document.querySelector('#notes');
@@ -156,19 +164,53 @@
       notesList.replaceChildren(li);
     }
 
+    async function loadOpsSummary() {
+      try {
+        const res = await signedFetch('/api/ops-summary', { method: 'GET' });
+        if (!res.ok) {
+          const li = document.createElement('li');
+          li.textContent = `작전실 요약을 불러오지 못했습니다. (HTTP ${res.status})`;
+          opsSummaryList.replaceChildren(li);
+          return;
+        }
+        const summary = await res.json();
+        const rows = [
+          `[실측] 판정기 규칙(${summary.decider.status}): ${summary.decider.ruleIds.join(', ')}`,
+          `[실측] 탐지 규칙(${summary.detection.status}): ${summary.detection.rule}`,
+          `[구분] 회수 집행(${summary.revocation.status}): ${summary.revocation.note}`,
+          `[실측] 복구 정책 버전: ${summary.recovery.policyVersion} (해시: ${summary.recovery.policyHashPrefix}...) · 경로: ${summary.recovery.restoreRoute}`,
+          `[실측] 승인 기기(${summary.deviceId}) 확인 기준 본인 메모 건수: ${summary.ownedNoteCount}건 (본문 비노출)`,
+          `[미실행] 총공세 41종 시험: ${summary.judge41Suite.note}`,
+        ];
+        opsSummaryList.replaceChildren(...rows.map((text) => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          return li;
+        }));
+      } catch (err) {
+        const li = document.createElement('li');
+        li.textContent = `작전실 요약 확인 오류: ${err.message}`;
+        opsSummaryList.replaceChildren(li);
+      }
+    }
+
     async function loadNotes() {
       if (!currentSession) {
+        opsRoomSection.hidden = true;
         editorSection.hidden = true;
         renderMessage('로그인하지 않아 자료를 볼 수 없습니다. (로그인 필요)');
         return;
       }
       if (!currentDeviceApproval?.approved) {
+        opsRoomSection.hidden = true;
         editorSection.hidden = true;
         renderMessage('서버 기기 승인이 완료되지 않아 보호 자료를 표시하지 않습니다.');
         return;
       }
 
+      opsRoomSection.hidden = false;
       editorSection.hidden = false;
+      loadOpsSummary();
       renderMessage('자료를 불러오는 중입니다.');
       try {
         const res = await signedFetch('/api/notes', { method: 'GET' });

@@ -94,3 +94,24 @@
 - 설치형 웹앱 설정(`public/manifest.webmanifest`) 및 오프라인 안내 추가 (앱 설치 표시만으로 기기 신뢰 처리하지 않음)
 - 서버 기반 기기 승인 흐름(`POST /api/device-approval`, `src/app-signature.mjs`) 구현: 기기 키와 토큰을 브라우저 저장소에 저장하지 않고 메모리 세션으로만 동작하며, 승인 전에는 보호 자료를 차단하고 서명·경로·본문 무결성을 검증
 - `aleph.config.json`의 `step`을 `11`로 갱신하고 `npm run decider:test`, `npm run detect:test`, `npm run bundle` 검증 완료
+
+## 12단계 저장점
+
+### 1) 출처 구분 (제공 엔진 vs 학생 구현 몫)
+- **제공 엔진 출처:** **ALEPH SDP 엔진** (`student-kit/sdp-core` 계약 `docs/DECIDER_REQUEST.md`, `docs/DETECT_EVENTS.md` 및 로컬 검증 스크립트 `scripts/decider-test.mjs`, `scripts/detect-test.mjs`, `scripts/fixture-7.mjs`, `scripts/bundle.mjs`)
+- **학생 구현 몫:**
+  - 판정기 규칙: `src/decider.mjs` (`device_registered`, `step_up_required`, `zone_access`)
+  - 탐지 규칙: `src/detect.mjs` (`burst_read` 10분 120건 초과 조회 탐지)
+  - 앱 요청 무결성 서명 및 기기 승인: `src/app-signature.mjs`, `api/device-approval.js`
+  - 탈환 작전실 요약 및 접속 웹앱: `api/ops-summary.js`, `public/index.html`, `public/manifest.webmanifest`
+  - 정책 백업·복원 및 통합 실측 검증: `scripts/policy-recovery.mjs`, `api/notes/restore.js`, `scripts/verify-all-steps.mjs`
+
+### 2) 설치 · 실행 · 중지 · 복구 재현 순서
+1. **설치:** 저장소를 클론한 뒤 `npm install`을 실행해 `@supabase/supabase-js`와 `jose` 의존성을 설치합니다. (비밀값은 코드나 Git에 넣지 않고 Vercel 환경 변수 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY`에만 설정합니다.)
+2. **실행 및 검증:**
+   - `npm run build`로 정적 배포 파일을 준비합니다.
+   - `npm run decider:test`, `npm run fixture:7`, `npm run detect:test`로 판정기와 탐지기를 검증합니다.
+   - `node scripts/verify-all-steps.mjs`로 1~11단계 정상 허용·금지 거부 실측 결과 표(`artifacts/verification-matrix.md`)를 생성합니다. (41종 총공세 시험은 심판 서버 주관으로 로컬에서는 **미실행**으로 유지합니다.)
+   - `npm run bundle`로 제출 묶음(`artifacts/submission.json`)을 생성합니다.
+3. **중지:** 로컬 점검 스크립트는 단발성 실행 후 즉시 종료되며, 배포 서비스의 긴급 차단이 필요한 경우 Vercel 대시보드에서 배포를 비활성화하거나 `src/decider.mjs`의 기본 거부(`starter.deny`)로 전환합니다.
+4. **복구:** `node scripts/policy-recovery.mjs`로 검증된 안전 정책 사본(`backups/verified-policy.v1.json`)의 SHA-256 해시를 검증한 뒤 복원하며, 특정 메모 1건 복구는 인증·서명된 `POST /api/notes/restore` 경로를 통해 ID·소유자·내용 해시 대조 후 수행합니다.
