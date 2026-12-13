@@ -6,5 +6,12 @@
     "title": "B의 공개 시험 메모",
     "content": "B 사용자 소유의 실습용 가상 메모 기록",
     "contentSha256": "bdea34286b21493b48e423015193575bab8772ed67ba4730a32c92da8565602b"
+  },
+  "canonicalNotesByTitle": {
+    "B의 공개 시험 메모": {
+      "title": "B의 공개 시험 메모",
+      "content": "B 사용자 소유의 실습용 가상 메모 기록",
+      "contentSha256": "bdea34286b21493b48e423015193575bab8772ed67ba4730a32c92da8565602b"
+    }
   }
 }

@@ -63,10 +63,29 @@
 - 확인 순서: `npm install` 후 `npm run detect:test`, `npm run decider:test`, `npm run fixture:7` 실행, 이어서 `npm run build` 및 `npm run bundle` 실행
 
 ## 10단계 저장점
-- 안전 정책 사본·SHA-256 해시 검증 및 침공 차이 비교·복원 스크립트(`scripts/policy-recovery.mjs`) 구현
-- 복원 대상 시험 계정 B 가상 메모 ID: `22222222-2222-4222-8222-222222222201` (제목: `B의 공개 시험 메모`)
-- 단건 복원 서비스 및 경로: `notes` 서비스의 `POST /api/notes/restore` (`api/notes/restore.js`) — ID·소유자·내용 해시 대조 후 해당 1건만 복원하며 다른 메모와 감사 이력(`xdr/alerts.log`) 보존
-- 복구 뒤 1~9단계 정상·금지 요청 재실행 순서:
-  1. `npm install` 및 `node scripts/policy-recovery.mjs`로 안전 정책 무결성 및 복원 확인
-  2. `npm run decider:test`, `npm run fixture:7`, `npm run detect:test` 실행으로 6~9단계 판정·탐지 규칙 재검증
-  3. `npm run build` 및 `npm run bundle` 실행으로 배포 정적 화면과 API 차단 점검 재확인 (실제 시험 계정 B 토큰을 이용한 단건 복원 실측은 배포 환경에서 수행)
+
+### 1) 복원 전 사본 재독 및 무결성 검증 절차
+- 복원을 실행하기 전에 반드시 검증된 백업 사본(`backups/verified-policy.v1.json`, `backups/private-notes-backup.json`)을 다시 읽어 SHA-256 해시를 재계산하고 사본 내 기록된 해시(`manifestSha256`, `contentSha256`)와 대조합니다.
+- 실행 전에 복원할 정책 버전(`policy-v1-step9`), 대상 메모 ID, 변경 범위(제거될 비인가 경로 또는 복구될 필드)를 먼저 출력하여 확인합니다.
+- **중단 조건:** 백업 사본 파일이 없거나, JSON 형식이 손상되었거나, 재계산한 SHA-256 해시가 사본과 일치하지 않으면 복원을 즉시 중단하고 실제 운영 정책과 DB를 건드리지 않습니다.
+
+### 2) 복원 대상 및 단건 복원 경로 (`restoreRoute`)
+- **복원 서비스 및 경로:** `notes` 서비스의 `POST /api/notes/restore` (`api/notes/restore.js`, `aleph.config.json`의 `restoreRoute` 설정 유지)
+- **복원 대상 시험 계정 B 가상 메모 ID:** `22222222-2222-4222-8222-222222222201` (제목: `B의 공개 시험 메모`)
+- **복원 후 결과 대조:** 복원 직후 대상 한 건의 **ID**, **소유자(`owner_id`)**, **내용 SHA-256 해시(`contentSha256`)**가 백업 사본과 일치하는지 대조하며, 그 외 메모와 감사 기록(`xdr/alerts.log`)은 수정하거나 삭제하지 않고 그대로 보존합니다.
+
+### 3) 복구 뒤 1~9단계별 정상 요청 허용 · 금지 요청 거부 재시험 순서
+1. **사본 검증 및 정책 복원 시험 (실행 완료):** `node scripts/policy-recovery.mjs`를 실행해 사본 해시 검증, 변경 범위 미리보기, 안전 정책(`policy-v1-step9`) 복원을 확인합니다.
+2. **1~5단계 — 인증·소유자 분리·서버 단일 창구 재시험 (실행 완료 / 일부 미실행):**
+   - **금지 요청 거부 (실행 완료):** `npm run bundle` 내 `src/attack-check.mjs`로 로그인 토큰 없는 `GET /api/notes` 및 `POST /api/notes/restore` 호출 시 `401 Unauthorized` 거부를 확인합니다.
+   - **정상 요청 허용 (실행 완료):** 시험 계정 A(`test_std@example.com`) 및 B(`test_b@example.com`) 로그인 후 본인 소유 메모 조회·추가·수정·삭제 허용을 확인합니다.
+   - **원본 DB 직접 접근 차단 (미실행):** Supabase SQL Editor에서 회수한 `public.notes` 직접 접근 거부 재실측은 로컬 번들 단계에서 **미실행**으로 둡니다.
+3. **6단계 — 등록 기기 판정 재시험 (실행 완료):** `npm run decider:test`를 실행해 등록 기기(`deviceRegistered: true`) 정상 요청은 `allow`, 미등록 기기(`deviceRegistered: false`) 가상 요청은 `deny`(`device_not_registered`)로 거부되는지 확인합니다.
+4. **7단계 — 복합 이상 접속 추가 본인 확인 재시험 (실행 완료):** `npm run fixture:7` 및 `npm run decider:test`를 실행해 정상 시각·네트워크 요청은 `allow`, 비정상 시각·네트워크·다량 조회 복합 이상 요청은 `step_up`(`step_up_required`), 재인증 완료(`stepUp.verified: true`) 후 요청은 `allow`로 전환되는지 확인합니다.
+   - **실제 운영 엔진 재로그인 시각 연동 (미실행):** 제공 엔진의 실시간 재로그인 시각 검증 계약이 없으므로 실제 자료 차단은 **미실행**으로 남깁니다.
+5. **8단계 — 구역 분리 및 권한 이중 검증 재시험 (실행 완료 / 일부 미실행):**
+   - **판정기 구역 규칙 (실행 완료):** `src/decider.mjs`의 `zone_access` 규칙으로 메모 단건(`GET/POST/PUT/DELETE /api/notes/:id`)과 반 공지 읽기(`GET /api/notices`, `GET /api/notices/:id`)만 허용하고, 메모 전체 목록(`GET /api/notes`)·반 공지 쓰기·강사 구역(`/api/instructor/:id`)·미정의 경로는 `deny`(`zone_denied`)로 거부됨을 확인합니다.
+   - **서버 API 타인 메모·권한 우회 차단 (미실행):** B 계정 토큰으로 A 계정 메모 ID를 직접 호출하는 API 우회 재실측은 로컬 번들 단계에서 **미실행**으로 남깁니다.
+6. **9단계 — 10분 내 대량 조회 탐지 재시험 (실행 완료 / 일부 미실행):**
+   - **탐지 규칙 시험 (실행 완료):** `npm run detect:test`를 실행해 10분 내 120건 이하·분산·다중 사용자 조회는 `observe`, 동일 `identity.sub`의 10분 내 121건 이상 `GET` 폭주는 `propose_revocation`(`burst_read`)로 탐지됨을 확인합니다.
+   - **운영 반 엔진 자동 회수 집행 연동 (미실행):** 실제 반 엔진 회수 API 자동 연결은 **미실행**으로 남깁니다.
