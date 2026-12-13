@@ -59,6 +59,7 @@ export default async function handler(request, response) {
 
     const notes = (data ?? []).map((row) => ({
       id: String(row.id),
+      resourceId: `note:${row.id}`,
       title: row.title,
       body: row.content,
       content: row.content,
@@ -102,6 +103,7 @@ export default async function handler(request, response) {
 
   return response.status(201).json({
     id: String(data.id),
+    resourceId: `note:${data.id}`,
     title: data.title,
     body: data.content,
   });

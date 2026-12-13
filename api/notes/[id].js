@@ -69,6 +69,7 @@ export default async function handler(request, response) {
   if (request.method === 'GET') {
     return response.status(200).json({
       id: String(existing.id),
+      resourceId: `note:${existing.id}`,
       title: existing.title,
       body: existing.content,
     });
@@ -104,6 +105,7 @@ export default async function handler(request, response) {
     }
     return response.status(200).json({
       id: String(data.id),
+      resourceId: `note:${data.id}`,
       title: data.title,
       body: data.content,
     });

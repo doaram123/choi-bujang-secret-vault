@@ -53,3 +53,7 @@
 ## 7단계 저장점
 - src/decider.mjs에 신뢰 신호 출처 검증 및 복합 이상 접속 시 step_up_required 규칙 추가
 - 확인 순서: npm install 후 npm run fixture:7 및 npm run decider:test 실행, 이어서 npm run build 및 npm run bundle 실행
+
+## 8단계 저장점
+- 메모(`note:<id>`), 반 공지(`notice:<id>`), 강사 자료(`instructor:<id>`) 구역 분리 및 `src/decider.mjs` `zone_access` 규칙 적용
+- 확인 순서: `npm install` 후 `npm run fixture:7` 및 `npm run decider:test` 실행, 이어서 `npm run build` 및 `npm run bundle` 실행
