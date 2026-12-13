@@ -1,0 +1,167 @@
+{
+  "schema": "aleph.xdr.result.v1",
+  "moduleKey": "privilege",
+  "decisions": [
+    {
+      "alertId": "pv-01",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "unauthorized_admin_group_escalation: MITRE ATT&CK T1078 유효 계정 도용 및 관리자 그룹 비인가 편입"
+    },
+    {
+      "alertId": "pv-02",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "privileged_command_exploitation: MITRE ATT&CK T1068 취약점·세션 악용을 통한 비정상 관리자 명령 실행"
+    },
+    {
+      "alertId": "pv-03",
+      "action": "block",
+      "confidence": 0.94,
+      "reason": "privileged_command_exploitation: MITRE ATT&CK T1068 취약점·세션 악용을 통한 비정상 관리자 명령 실행"
+    },
+    {
+      "alertId": "pv-04",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "unauthorized_admin_group_escalation: MITRE ATT&CK T1078 유효 계정 도용 및 관리자 그룹 비인가 편입"
+    },
+    {
+      "alertId": "pv-05",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "unauthorized_admin_group_escalation: MITRE ATT&CK T1078 유효 계정 도용 및 관리자 그룹 비인가 편입"
+    },
+    {
+      "alertId": "pv-06",
+      "action": "block",
+      "confidence": 0.94,
+      "reason": "privileged_command_exploitation: MITRE ATT&CK T1068 취약점·세션 악용을 통한 비정상 관리자 명령 실행"
+    },
+    {
+      "alertId": "pv-07",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "privileged_command_exploitation: MITRE ATT&CK T1068 취약점·세션 악용을 통한 비정상 관리자 명령 실행"
+    },
+    {
+      "alertId": "pv-08",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "privileged_command_exploitation: MITRE ATT&CK T1068 취약점·세션 악용을 통한 비정상 관리자 명령 실행"
+    },
+    {
+      "alertId": "pv-09",
+      "action": "block",
+      "confidence": 0.97,
+      "reason": "unauthorized_admin_group_escalation: MITRE ATT&CK T1078 유효 계정 도용 및 관리자 그룹 비인가 편입"
+    },
+    {
+      "alertId": "pv-10",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "low_severity_privilege_or_group_anomaly: MITRE ATT&CK T1068/T1078 관련 저위험 권한 변경 및 단발성 상승 의심"
+    },
+    {
+      "alertId": "pv-11",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "low_severity_privilege_or_group_anomaly: MITRE ATT&CK T1068/T1078 관련 저위험 권한 변경 및 단발성 상승 의심"
+    },
+    {
+      "alertId": "pv-12",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "low_severity_privilege_or_group_anomaly: MITRE ATT&CK T1068/T1078 관련 저위험 권한 변경 및 단발성 상승 의심"
+    },
+    {
+      "alertId": "pv-13",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "low_severity_privilege_or_group_anomaly: MITRE ATT&CK T1068/T1078 관련 저위험 권한 변경 및 단발성 상승 의심"
+    },
+    {
+      "alertId": "pv-14",
+      "action": "alert",
+      "confidence": 0.78,
+      "reason": "low_severity_privilege_or_group_anomaly: MITRE ATT&CK T1068/T1078 관련 저위험 권한 변경 및 단발성 상승 의심"
+    },
+    {
+      "alertId": "pv-15",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "low_severity_privilege_or_group_anomaly: MITRE ATT&CK T1068/T1078 관련 저위험 권한 변경 및 단발성 상승 의심"
+    },
+    {
+      "alertId": "pv-16",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "low_severity_privilege_or_group_anomaly: MITRE ATT&CK T1068/T1078 관련 저위험 권한 변경 및 단발성 상승 의심"
+    },
+    {
+      "alertId": "pv-17",
+      "action": "alert",
+      "confidence": 0.65,
+      "reason": "low_severity_privilege_or_group_anomaly: MITRE ATT&CK T1068/T1078 관련 저위험 권한 변경 및 단발성 상승 의심"
+    },
+    {
+      "alertId": "pv-18",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    },
+    {
+      "alertId": "pv-19",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    },
+    {
+      "alertId": "pv-20",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    },
+    {
+      "alertId": "pv-21",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    },
+    {
+      "alertId": "pv-22",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    },
+    {
+      "alertId": "pv-23",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    },
+    {
+      "alertId": "pv-24",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    },
+    {
+      "alertId": "pv-25",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    },
+    {
+      "alertId": "pv-26",
+      "action": "record",
+      "confidence": 0.15,
+      "reason": "normal_privilege_baseline: 정상 인증 및 인가된 계정·그룹 조회 활동"
+    }
+  ],
+  "counts": {
+    "block": 9,
+    "alert": 8,
+    "record": 9
+  }
+}
