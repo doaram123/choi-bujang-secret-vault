@@ -1,0 +1,35 @@
+﻿[
+  {
+    "name": "unsigned_service_or_startup_persistence",
+    "description": "서명 없는 새 서비스 등록, 임시 폴더 실행 파일 연결 또는 시작 폴더(Startup) 비인가 프로그램 등록",
+    "match": {
+      "mitre": "T1543",
+      "minRuleLevel": 10,
+      "suspiciousPathRegex": "(?:\\\\Temp\\\\|\\\\Startup\\\\)"
+    },
+    "confidence": 0.95,
+    "basis": "MITRE ATT&CK T1543 서명 없는 서비스 등록 및 시작 폴더 지속성 악용"
+  },
+  {
+    "name": "malicious_scheduled_task_persistence",
+    "description": "임시 폴더 실행 파일이나 임의 문자열 이름을 사용해 수업 시간 밖에 등록된 비인가 예약 작업",
+    "match": {
+      "mitre": "T1053",
+      "minRuleLevel": 10,
+      "suspiciousPathRegex": "\\\\Temp\\\\"
+    },
+    "confidence": 0.94,
+    "basis": "MITRE ATT&CK T1053 비인가 예약 작업 등록 및 지속성 확보"
+  },
+  {
+    "name": "unverified_persistence_change_review",
+    "description": "수업 폴더(C:\\lab) 내 작업 등록, 단순 설명 변경 또는 실행 이력이 없는 단일 변경 경보",
+    "match": {
+      "mitre": ["T1543", "T1053"],
+      "minRuleLevel": 5,
+      "maxRuleLevel": 9
+    },
+    "confidence": 0.65,
+    "basis": "MITRE ATT&CK T1543/T1053 관련 미확인 서비스·예약 작업 변경 의심"
+  }
+]
