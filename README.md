@@ -89,3 +89,8 @@
 6. **9단계 — 10분 내 대량 조회 탐지 재시험 (실행 완료 / 일부 미실행):**
    - **탐지 규칙 시험 (실행 완료):** `npm run detect:test`를 실행해 10분 내 120건 이하·분산·다중 사용자 조회는 `observe`, 동일 `identity.sub`의 10분 내 121건 이상 `GET` 폭주는 `propose_revocation`(`burst_read`)로 탐지됨을 확인합니다.
    - **운영 반 엔진 자동 회수 집행 연동 (미실행):** 실제 반 엔진 회수 API 자동 연결은 **미실행**으로 남깁니다.
+
+## 11단계 저장점
+- 설치형 웹앱 설정(`public/manifest.webmanifest`) 및 오프라인 안내 추가 (앱 설치 표시만으로 기기 신뢰 처리하지 않음)
+- 서버 기반 기기 승인 흐름(`POST /api/device-approval`, `src/app-signature.mjs`) 구현: 기기 키와 토큰을 브라우저 저장소에 저장하지 않고 메모리 세션으로만 동작하며, 승인 전에는 보호 자료를 차단하고 서명·경로·본문 무결성을 검증
+- `aleph.config.json`의 `step`을 `11`로 갱신하고 `npm run decider:test`, `npm run detect:test`, `npm run bundle` 검증 완료

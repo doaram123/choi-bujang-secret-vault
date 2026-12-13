@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from '../../src/verify-login.mjs';
+import { verifySignedAppRequest } from '../../src/app-signature.mjs';
 
 const config = JSON.parse(readFileSync(join(process.cwd(), 'aleph.config.json'), 'utf8'));
 
@@ -15,7 +16,6 @@ function getVerifier(supabaseSecretKey) {
 
 export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
-
   if (!['GET', 'PUT', 'DELETE'].includes(request.method)) {
     return response.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   }
@@ -39,6 +39,20 @@ export default async function handler(request, response) {
     return response.status(401).json({ error: 'UNAUTHORIZED' });
   }
 
+  const rawBodyText = (request.method === 'GET' || request.method === 'DELETE')
+    ? ''
+    : (typeof request.body === 'string' ? request.body : JSON.stringify(request.body ?? {}));
+
+  const sigCheck = verifySignedAppRequest({
+    request,
+    secretKey: supabaseSecretKey,
+    userId: principal.userId,
+    rawBodyText,
+  });
+  if (!sigCheck.ok) {
+    return response.status(sigCheck.status).json({ error: sigCheck.error });
+  }
+
   const noteId = typeof request.query?.id === 'string' ? request.query.id.trim() : '';
   if (!noteId) {
     return response.status(400).json({ error: 'MISSING_NOTE_ID' });
@@ -49,7 +63,6 @@ export default async function handler(request, response) {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
 
-  // ?? ? ?? ? ??? ??
   const { data: existing, error: fetchError } = await supabase
     .from('notes')
     .select('id, owner_id, title, content')
@@ -111,7 +124,6 @@ export default async function handler(request, response) {
     });
   }
 
-  // DELETE
   const { data, error } = await supabase
     .from('notes')
     .delete()

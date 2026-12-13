@@ -1,9 +1,11 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BYTE BACK | 보호된 자료실 (5단계)</title>
+  <meta name="theme-color" content="#101a28">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>BYTE BACK | 보호된 접속 앱 (11단계)</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; background: #101a28; color: #ecf4ff; }
@@ -11,9 +13,10 @@
     .eyebrow { color: #8ad8df; font-size: 14px; font-weight: 700; letter-spacing: .08em; }
     h1 { margin: 16px 0; font-size: clamp(30px, 7vw, 48px); line-height: 1.2; }
     h2 { margin: 0 0 12px; font-size: 18px; }
-    p { font-size: 16px; line-height: 1.6; color: #bfd0e5; }
+    p { font-size: 15px; line-height: 1.6; color: #bfd0e5; }
     .card { margin: 20px 0; padding: 20px; border: 1px solid #3c5068; border-radius: 14px; background: #162334; }
-    .notice { margin: 20px 0; padding: 16px; border: 1px solid #59a89c; border-radius: 14px; color: #dffaf5; background: #1a3d3b66; }
+    .notice { margin: 16px 0; padding: 14px 16px; border: 1px solid #59a89c; border-radius: 12px; color: #dffaf5; background: #1a3d3b66; font-size: 14px; }
+    .offline-banner { margin: 16px 0; padding: 14px 16px; border: 1px solid #e0a96d; border-radius: 12px; color: #fff0db; background: #4a3319; font-size: 14px; }
     .row { display: grid; gap: 10px; margin-bottom: 12px; }
     input, textarea { width: 100%; box-sizing: border-box; padding: 11px 13px; border-radius: 10px; border: 1px solid #51667c; background: #0e1724; color: #ecf4ff; font-size: 15px; }
     button { padding: 10px 16px; border-radius: 10px; border: 1px solid #6fa8dc; background: #224468; color: #ecf4ff; font-weight: 600; cursor: pointer; font-size: 14px; }
@@ -21,7 +24,7 @@
     button.danger { border-color: #d07384; background: #5a2330; }
     .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .error-msg { color: #ff9aa9; font-size: 14px; margin-top: 8px; }
-    .status-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; background: #1f3b57; color: #8ad8df; margin-bottom: 10px; }
+    .status-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; background: #1f3b57; color: #8ad8df; margin-bottom: 10px; margin-right: 6px; }
     ul { list-style: none; display: grid; gap: 12px; padding: 0; }
     li { border: 1px solid #51667c; border-radius: 14px; padding: 17px 19px; background: #1a2a3d; }
     strong { display: block; font-size: 18px; margin-bottom: 5px; }
@@ -30,12 +33,23 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 5단계 자료 요청 단일 창구</div>
+    <div class="eyebrow">BYTE BACK · 11단계 설치형 접속 앱 및 기기 승인</div>
     <h1>자료실</h1>
-    <p>브라우저가 데이터베이스나 공개 키로 직접 접근하지 않고 모든 인증 및 자료 요청을 Vercel 서버 함수를 통해서만 처리합니다.</p>
+    <p>설치형 웹앱(manifest) 화면이지만 앱 설치 표시만으로 기기를 신뢰하지 않으며, 서버와 판정기의 기기 승인 확인 뒤에만 보호 자료를 엽니다.</p>
+
+    <div id="offline-notice" class="offline-banner" hidden>
+      현재 오프라인 상태입니다. 보호 자료 조회 및 기기 승인은 온라인 연결과 서버 검증이 필요합니다.
+    </div>
+
+    <div class="notice">
+      보안 안내: 기기 키와 인증 토큰은 브라우저 저장소(localStorage/sessionStorage)에 저장하지 않으며 메모리 세션으로만 동작합니다.
+    </div>
 
     <section class="card" id="auth-section">
-      <div id="auth-status" class="status-badge">로그아웃 상태</div>
+      <div>
+        <span id="auth-status" class="status-badge">로그아웃 상태</span>
+        <span id="device-status" class="status-badge">기기 미승인</span>
+      </div>
       <form id="login-form">
         <h2>이메일 · 비밀번호 로그인</h2>
         <div class="row">
@@ -47,11 +61,14 @@
       </form>
       <div id="logged-in-bar" hidden>
         <p id="user-label"></p>
-        <button type="button" id="logout-btn" class="secondary">로그아웃</button>
+        <p id="device-label"></p>
+        <div class="btn-group">
+          <button type="button" id="approve-device-btn">기기 승인 요청</button>
+          <button type="button" id="logout-btn" class="secondary">로그아웃</button>
+        </div>
+        <div id="device-error" class="error-msg" role="alert"></div>
       </div>
     </section>
-
-    <div class="notice">직접 DB 테이블 접근 권한이 회수되었으며, 모든 읽기·추가·수정·삭제 요청은 서버 함수의 신원·소유자 검증을 거칩니다.</div>
 
     <section class="card" id="editor-section" hidden>
       <h2>가상 메모 추가</h2>
@@ -64,30 +81,73 @@
       </form>
     </section>
 
-    <ul id="notes" aria-live="polite"><li>로그인 후 자료를 불러올 수 있습니다.</li></ul>
+    <ul id="notes" aria-live="polite"><li>로그인 및 서버 기기 승인을 완료해야 자료를 볼 수 있습니다.</li></ul>
   </main>
 
   <script type="module">
-    const STORAGE_KEY = 'byteback_step5_session';
+    // 기기 키나 토큰을 브라우저 저장소에 넣지 않고 메모리 변수에만 보관
+    let currentSession = null;
+    let currentDeviceApproval = null;
+
+    const offlineNotice = document.querySelector('#offline-notice');
     const authStatus = document.querySelector('#auth-status');
+    const deviceStatus = document.querySelector('#device-status');
     const loginForm = document.querySelector('#login-form');
     const loggedInBar = document.querySelector('#logged-in-bar');
     const userLabel = document.querySelector('#user-label');
+    const deviceLabel = document.querySelector('#device-label');
     const authError = document.querySelector('#auth-error');
+    const deviceError = document.querySelector('#device-error');
+    const approveDeviceBtn = document.querySelector('#approve-device-btn');
     const logoutBtn = document.querySelector('#logout-btn');
     const editorSection = document.querySelector('#editor-section');
     const createForm = document.querySelector('#create-form');
     const notesList = document.querySelector('#notes');
 
-    let currentSession = null;
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) currentSession = JSON.parse(saved);
-    } catch {}
+    function syncOfflineBanner() {
+      offlineNotice.hidden = navigator.onLine;
+    }
+    window.addEventListener('online', syncOfflineBanner);
+    window.addEventListener('offline', syncOfflineBanner);
+    syncOfflineBanner();
 
-    function authHeaders(extra = {}) {
-      if (!currentSession?.access_token) return extra;
-      return { ...extra, Authorization: `Bearer ${currentSession.access_token}` };
+    function generateEphemeralDeviceId() {
+      const bytes = new Uint8Array(8);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    const ephemeralDeviceId = generateEphemeralDeviceId();
+
+    async function computeAppSignature(method, pathname, timestamp, rawBodyText) {
+      if (!currentDeviceApproval?.signingKey) return '';
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(currentDeviceApproval.signingKey),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign'],
+      );
+      const canonical = `${method.toUpperCase()}:${pathname}:${timestamp}:${rawBodyText}`;
+      const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(canonical));
+      return Array.from(new Uint8Array(sigBuf), (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function signedFetch(url, options = {}) {
+      const method = (options.method || 'GET').toUpperCase();
+      const rawBody = typeof options.body === 'string' ? options.body : '';
+      const timestamp = String(Date.now());
+      const pathname = url.split('?')[0];
+      const signature = await computeAppSignature(method, pathname, timestamp, rawBody);
+
+      const headers = {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${currentSession?.access_token ?? ''}`,
+        'X-Device-Id': ephemeralDeviceId,
+        'X-App-Timestamp': timestamp,
+        'X-App-Signature': signature,
+      };
+      return fetch(url, { ...options, method, headers, cache: 'no-store' });
     }
 
     function renderMessage(msg) {
@@ -98,15 +158,20 @@
 
     async function loadNotes() {
       if (!currentSession) {
+        editorSection.hidden = true;
         renderMessage('로그인하지 않아 자료를 볼 수 없습니다. (로그인 필요)');
         return;
       }
+      if (!currentDeviceApproval?.approved) {
+        editorSection.hidden = true;
+        renderMessage('서버 기기 승인이 완료되지 않아 보호 자료를 표시하지 않습니다.');
+        return;
+      }
+
+      editorSection.hidden = false;
       renderMessage('자료를 불러오는 중입니다.');
       try {
-        const res = await fetch('/api/notes', {
-          cache: 'no-store',
-          headers: authHeaders(),
-        });
+        const res = await signedFetch('/api/notes', { method: 'GET' });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
           throw new Error(`자료를 읽을 수 없습니다. (${err.error || res.status})`);
@@ -135,9 +200,9 @@
             if (nextTitle === null) return;
             const nextBody = prompt('새 내용을 입력하세요', note.body ?? note.content ?? '');
             if (nextBody === null) return;
-            const updateRes = await fetch(`/api/notes/${encodeURIComponent(note.id)}`, {
+            const updateRes = await signedFetch(`/api/notes/${encodeURIComponent(note.id)}`, {
               method: 'PUT',
-              headers: authHeaders({ 'Content-Type': 'application/json' }),
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ title: nextTitle, body: nextBody }),
             });
             if (updateRes.ok) await loadNotes();
@@ -148,9 +213,8 @@
           delBtn.className = 'danger';
           delBtn.textContent = '삭제';
           delBtn.addEventListener('click', async () => {
-            const delRes = await fetch(`/api/notes/${encodeURIComponent(note.id)}`, {
+            const delRes = await signedFetch(`/api/notes/${encodeURIComponent(note.id)}`, {
               method: 'DELETE',
-              headers: authHeaders(),
             });
             if (delRes.ok) await loadNotes();
           });
@@ -164,25 +228,29 @@
       }
     }
 
-    function updateAuthUI(session) {
-      currentSession = session;
-      try {
-        if (session) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-        else sessionStorage.removeItem(STORAGE_KEY);
-      } catch {}
+    function updateUI() {
       authError.textContent = '';
-      if (session?.user) {
+      deviceError.textContent = '';
+      if (currentSession?.user) {
         authStatus.textContent = '로그인됨';
         loginForm.hidden = true;
         loggedInBar.hidden = false;
-        editorSection.hidden = false;
-        userLabel.textContent = `로그인 사용자: ${session.user.email || session.user.id}`;
+        userLabel.textContent = `로그인 사용자: ${currentSession.user.email || currentSession.user.id}`;
+        if (currentDeviceApproval?.approved) {
+          deviceStatus.textContent = '등록 기기 승인됨';
+          deviceLabel.textContent = `기기 ID: ${ephemeralDeviceId} · ${currentDeviceApproval.policyNote}`;
+        } else {
+          deviceStatus.textContent = '기기 미승인 (보호 자료 차단)';
+          deviceLabel.textContent = `임시 기기 식별자: ${ephemeralDeviceId} (서버 기기 승인을 요청해 주세요)`;
+        }
       } else {
         authStatus.textContent = '로그아웃 상태';
+        deviceStatus.textContent = '기기 미승인';
         loginForm.hidden = false;
         loggedInBar.hidden = true;
         editorSection.hidden = true;
         userLabel.textContent = '';
+        deviceLabel.textContent = '';
       }
       loadNotes();
     }
@@ -202,20 +270,46 @@
         authError.textContent = `로그인 실패: ${data.error || res.status}`;
         return;
       }
-      updateAuthUI(data);
+      currentSession = data;
+      currentDeviceApproval = null;
+      updateUI();
+    });
+
+    approveDeviceBtn.addEventListener('click', async () => {
+      if (!currentSession?.access_token) return;
+      deviceError.textContent = '';
+      const res = await fetch('/api/device-approval', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${currentSession.access_token}`,
+        },
+        body: JSON.stringify({ deviceId: ephemeralDeviceId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.approved) {
+        deviceError.textContent = `기기 승인 실패: ${data.error || res.status}`;
+        currentDeviceApproval = null;
+        updateUI();
+        return;
+      }
+      currentDeviceApproval = data;
+      updateUI();
     });
 
     logoutBtn.addEventListener('click', () => {
-      updateAuthUI(null);
+      currentSession = null;
+      currentDeviceApproval = null;
+      updateUI();
     });
 
     createForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       const titleInput = document.querySelector('#note-title');
       const bodyInput = document.querySelector('#note-body');
-      const res = await fetch('/api/notes', {
+      const res = await signedFetch('/api/notes', {
         method: 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: titleInput.value, body: bodyInput.value }),
       });
       if (res.ok) {
@@ -225,7 +319,7 @@
       }
     });
 
-    updateAuthUI(currentSession);
+    updateUI();
   </script>
 </body>
 </html>

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { createLoginVerifier } from '../src/verify-login.mjs';
+import { verifySignedAppRequest } from '../src/app-signature.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const config = JSON.parse(readFileSync(join(process.cwd(), 'aleph.config.json'), 'utf8'));
@@ -17,7 +18,6 @@ function getVerifier(supabaseSecretKey) {
 
 export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
-
   if (request.method !== 'GET' && request.method !== 'POST') {
     return response.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   }
@@ -39,6 +39,20 @@ export default async function handler(request, response) {
   const principal = await verifyLogin(authHeader);
   if (!principal) {
     return response.status(401).json({ error: 'UNAUTHORIZED' });
+  }
+
+  const rawBodyText = request.method === 'GET'
+    ? ''
+    : (typeof request.body === 'string' ? request.body : JSON.stringify(request.body ?? {}));
+
+  const sigCheck = verifySignedAppRequest({
+    request,
+    secretKey: supabaseSecretKey,
+    userId: principal.userId,
+    rawBodyText,
+  });
+  if (!sigCheck.ok) {
+    return response.status(sigCheck.status).json({ error: sigCheck.error });
   }
 
   const supabaseUrl = new URL(rawUrl).origin;
@@ -71,7 +85,6 @@ export default async function handler(request, response) {
     });
   }
 
-  // POST: ?? ??? owner_id? ???? ??? principal.userId?? ??
   const payload = typeof request.body === 'string' ? JSON.parse(request.body || '{}') : (request.body ?? {});
   const title = typeof payload.title === 'string' ? payload.title.trim() : '';
   const bodyText = typeof payload.body === 'string'
