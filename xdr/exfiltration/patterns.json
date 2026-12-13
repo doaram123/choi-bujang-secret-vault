@@ -1,0 +1,35 @@
+﻿[
+  {
+    "name": "c2_channel_bulk_exfiltration",
+    "description": "명령 통로(C2) 또는 기존 연결을 통해 처음 보는 외부 목적지로 대용량 자료 묶음이 반복 유출되는 행위",
+    "match": {
+      "mitre": "T1041",
+      "minRuleLevel": 10,
+      "minBytes": 50000000
+    },
+    "confidence": 0.95,
+    "basis": "MITRE ATT&CK T1041 명령 통로를 이용한 대용량 자료 유출"
+  },
+  {
+    "name": "alternative_protocol_archive_exfiltration",
+    "description": "비표준 포트나 다른 프로토콜을 이용해 업무 시간 외 또는 처음 보는 주소로 압축 파일과 대량 자료를 반출하는 행위",
+    "match": {
+      "mitre": "T1048",
+      "minRuleLevel": 10,
+      "minBytes": 50000000
+    },
+    "confidence": 0.96,
+    "basis": "MITRE ATT&CK T1048 대체 프로토콜 및 압축 파일을 이용한 대량 반출"
+  },
+  {
+    "name": "unconfirmed_outbound_transfer_anomaly",
+    "description": "중·소용량 외부 전송, 전송 전 압축 파일 생성 또는 실패한 단일 전송 등 추가 확인이 필요한 반출 의심 이벤트",
+    "match": {
+      "mitre": ["T1041", "T1048"],
+      "minRuleLevel": 5,
+      "maxRuleLevel": 9
+    },
+    "confidence": 0.65,
+    "basis": "MITRE ATT&CK T1041/T1048 관련 저·중위험 외부 전송 이상 징후"
+  }
+]
