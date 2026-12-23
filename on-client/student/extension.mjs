@@ -814,35 +814,172 @@ export function createStudentView() {
         'data-status': String(status),
       });
 
-      if (status === 'ok' && ev && ev.id) {
-        container.setAttribute('data-student-explanation-event', String(ev.id));
-        container.appendChild(makeEl('strong', 'AI 사건 설명 결과'));
-        container.appendChild(makeEl('p', `사건 ID: ${String(ev.id)}`, { 'data-field': 'explanation-event-id' }));
-        const summary = explanation.data && explanation.data.summary
-          ? String(explanation.data.summary)
-          : '요약 정보 없음';
-        container.appendChild(makeEl('p', summary, { 'data-field': 'explanation-summary' }));
-        if (checkedAt) {
-          container.appendChild(makeEl('p', `확인 시각: ${checkedAt}`));
-        }
-        return container;
-      }
-
+      // 1) error 상태는 event가 null이어도 먼저 표시 (data-student-explanation-event 미부착)
       if (status === 'error') {
         const err = explanation.error && typeof explanation.error === 'object' ? explanation.error : {};
         const code = err.code ? String(err.code) : 'UNKNOWN';
-        const message = err.message ? String(err.message) : '상세 오류 안내가 없습니다.';
+        const message = err.message ? String(err.message) : '근거 부족 또는 일시적 오류로 설명을 가져오지 못했습니다.';
         const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'explanation-error' });
-        errBox.appendChild(makeEl('strong', 'AI 사건 설명 실패'));
+        errBox.appendChild(makeEl('strong', `AI 설명 실패: ${message}`));
         errBox.appendChild(makeEl('p', `오류 코드: ${code}`));
-        errBox.appendChild(makeEl('p', `안내 메시지: ${message}`));
-        errBox.appendChild(makeEl('p', '기존 보안 기록은 그대로 유지됩니다.'));
+        if (/executed/iu.test(code) || /executed/iu.test(message)) {
+          errBox.appendChild(makeEl('p', 'AI가 이미 실행했다고 답한 설명은 사용할 수 없습니다.'));
+        }
+        errBox.appendChild(makeEl('p', '보안 기록은 그대로입니다. AI 연결이 실패해도 업무 앱 판정과 보안 기록은 계속 동작합니다.'));
         container.appendChild(errBox);
         return container;
       }
 
-      container.appendChild(makeEl('strong', 'AI 사건 설명 대기 중'));
-      container.appendChild(makeEl('p', '보안 기록에서 사건 설명을 따로 요청하면 결과가 표시됩니다.'));
+      // 2) 오류가 아닌 상태에서 event가 null인 경우
+      if (!ev || !ev.id) {
+        container.appendChild(makeEl('strong', 'AI 사건 설명 대기 중'));
+        container.appendChild(makeEl('p', '보안 기록에서 기록을 먼저 고르세요.'));
+        return container;
+      }
+
+      // 3) 요청 중(loading)
+      if (status === 'loading') {
+        container.appendChild(makeEl('strong', '설명 요청 중'));
+        container.appendChild(makeEl('p', `사건 ID: ${String(ev.id)}`));
+        container.appendChild(makeEl('p', '선택한 보안 기록에 대한 AI 설명을 요청하고 있습니다. 다른 기록을 고르면 이전 결과는 지워집니다.'));
+        return container;
+      }
+
+      // 4) 대기(idle 등)
+      if (status !== 'ok') {
+        container.appendChild(makeEl('strong', 'AI 사건 설명 대기 중'));
+        container.appendChild(makeEl('p', '보안 기록에서 설명을 요청하면 이 영역에 표시됩니다.'));
+        return container;
+      }
+
+      // 5) ok 검증: executed:true 차단 및 evidenceIds 대조
+      const data = explanation.data && typeof explanation.data === 'object' ? explanation.data : {};
+      if (data.executed === true) {
+        const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'explanation-error' });
+        errBox.appendChild(makeEl('strong', 'AI 설명 실패: 실행됨으로 표시된 설명은 쓸 수 없습니다.'));
+        errBox.appendChild(makeEl('p', 'AI 설명은 참고 정보이며, 보안 조치를 자동으로 실행하지 않습니다. 기록은 그대로입니다.'));
+        container.appendChild(errBox);
+        return container;
+      }
+
+      const eventEvidence = Array.isArray(ev.evidence) ? ev.evidence : [];
+      const evidenceMap = new Map();
+      for (const item of eventEvidence) {
+        if (item && item.id) {
+          const text = item.text ?? item.message ?? item.detail ?? item.summary ?? '';
+          evidenceMap.set(String(item.id), String(text));
+        }
+      }
+
+      const citedIds = Array.isArray(data.evidenceIds) ? data.evidenceIds.map((id) => String(id)) : [];
+      const missingIds = citedIds.filter((id) => !evidenceMap.has(id));
+      if (missingIds.length > 0) {
+        const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'explanation-error' });
+        errBox.appendChild(makeEl('strong', 'AI 설명 사용 불가: 근거가 맞지 않습니다.'));
+        errBox.appendChild(makeEl('p', `선택한 사건의 근거에 없는 ID가 포함되어 있습니다: ${missingIds.join(', ')}`));
+        const errCode = explanation.error && explanation.error.code ? String(explanation.error.code) : '';
+        if (errCode) {
+          errBox.appendChild(makeEl('p', `오류 코드: ${errCode}`));
+        }
+        errBox.appendChild(makeEl('p', '없는 근거 ID를 만들어 맞추지 않습니다. 기록은 그대로입니다.'));
+        container.appendChild(errBox);
+        return container;
+      }
+
+      // 6) 모든 검증 통과 시에만 data-student-explanation-event 부착
+      container.setAttribute('data-student-explanation-event', String(ev.id));
+
+      container.appendChild(makeEl('strong', 'AI 설명(참고용)'));
+      container.appendChild(makeEl('p', `사건 ID: ${String(ev.id)}`, { 'data-field': 'explanation-event-id' }));
+      container.appendChild(
+        makeEl('p', data.summary ? String(data.summary) : '요약 정보 없음', { 'data-field': 'explanation-summary' })
+      );
+      if (checkedAt) {
+        container.appendChild(makeEl('p', `확인 시각: ${checkedAt}`));
+      }
+
+      // 근거(evidenceIds)
+      const evSection = makeEl('section', null, { 'data-section': 'explanation-evidence' });
+      evSection.appendChild(makeEl('h4', '인용한 근거'));
+      if (citedIds.length === 0) {
+        evSection.appendChild(makeEl('p', '인용한 근거가 없습니다.'));
+      } else {
+        const evUl = makeEl('ul');
+        for (const id of citedIds) {
+          const evText = evidenceMap.get(id) || '근거 글 없음';
+          evUl.appendChild(makeEl('li', `${id} — ${evText}`));
+        }
+        evSection.appendChild(evUl);
+      }
+      container.appendChild(evSection);
+
+      // 규칙(rules)
+      const ruleSection = makeEl('section', null, { 'data-section': 'explanation-rules' });
+      ruleSection.appendChild(makeEl('h4', '관련 규칙'));
+      const rules = Array.isArray(ev.rules) ? ev.rules : [];
+      if (rules.length === 0) {
+        ruleSection.appendChild(makeEl('p', '표시할 규칙이 없습니다.'));
+      } else {
+        const ruleUl = makeEl('ul');
+        for (const r of rules) {
+          const rid = r && r.id ? String(r.id) : '규칙 ID 없음';
+          const rtext = r && r.text ? String(r.text) : '규칙 내용 없음';
+          ruleUl.appendChild(makeEl('li', `${rid} — ${rtext}`));
+        }
+        ruleSection.appendChild(ruleUl);
+      }
+      container.appendChild(ruleSection);
+
+      // 현재 상태 중 unknown 항목(접속·세션·기기)
+      const stateSection = makeEl('section', null, { 'data-section': 'explanation-unknown-state' });
+      stateSection.appendChild(makeEl('h4', '확인 불가 상태'));
+      const evState = ev.state && typeof ev.state === 'object' ? ev.state : {};
+      const stateLabels = [
+        ['access', '접속'],
+        ['session', '세션'],
+        ['device', '기기'],
+      ];
+      const unknownItems = [];
+      for (const [key, label] of stateLabels) {
+        const val = evState[key];
+        if (val === 'unknown' || val === undefined || val === null || val === '') {
+          unknownItems.push(`${label}: 확인 불가(unknown)`);
+        }
+      }
+      if (unknownItems.length === 0) {
+        stateSection.appendChild(makeEl('p', '없음'));
+      } else {
+        const stUl = makeEl('ul');
+        for (const line of unknownItems) {
+          stUl.appendChild(makeEl('li', line));
+        }
+        stateSection.appendChild(stUl);
+      }
+      container.appendChild(stateSection);
+
+      // 제안(proposals) — 실행 버튼 없음
+      const propSection = makeEl('section', null, { 'data-section': 'explanation-proposals' });
+      propSection.appendChild(makeEl('h4', '조치 제안'));
+      const proposals = Array.isArray(data.proposals) ? data.proposals : [];
+      const supportedActions = Array.isArray(ev.supportedActions) ? ev.supportedActions : [];
+      if (proposals.length === 0) {
+        const noPropReason = supportedActions.length === 0
+          ? '연동 시스템이 지원하는 조치가 없어 제안이 없습니다(정상).'
+          : 'AI가 제안한 조치가 없습니다.';
+        propSection.appendChild(makeEl('p', noPropReason));
+      } else {
+        const propUl = makeEl('ul');
+        for (const p of proposals) {
+          const actionName = p && p.action ? String(p.action) : '조치 이름 없음';
+          const reason = p && p.reason ? String(p.reason) : '사유 없음';
+          propUl.appendChild(
+            makeEl('li', `${actionName} — ${reason} (사람 확인이 필요하며 실행되지 않았습니다)`)
+          );
+        }
+        propSection.appendChild(propUl);
+      }
+      container.appendChild(propSection);
+
       return container;
     },
     renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
