@@ -871,7 +871,19 @@ export function createStudentView() {
         }
       }
 
-      const citedIds = Array.isArray(data.evidenceIds) ? data.evidenceIds.map((id) => String(id)) : [];
+      const citedIds = Array.isArray(data.evidenceIds) ? data.evidenceIds.map((id) => String(id)).filter(Boolean) : [];
+      if (citedIds.length === 0) {
+        const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'explanation-error' });
+        errBox.appendChild(makeEl('strong', 'AI 설명 사용 불가: 인용된 근거가 충분하지 않습니다.'));
+        errBox.appendChild(makeEl('p', '근거 ID가 비어 있어 이 설명을 성공으로 표시할 수 없습니다. 기록은 그대로입니다.'));
+        const errCode = explanation.error && explanation.error.code ? String(explanation.error.code) : '';
+        if (errCode) {
+          errBox.appendChild(makeEl('p', `오류 코드: ${errCode}`));
+        }
+        container.appendChild(errBox);
+        return container;
+      }
+
       const missingIds = citedIds.filter((id) => !evidenceMap.has(id));
       if (missingIds.length > 0) {
         const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'explanation-error' });
