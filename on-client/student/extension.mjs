@@ -994,6 +994,110 @@ export function createStudentView() {
 
       return container;
     },
-    renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
+    renderAction(input = {}) {
+      const state = input && typeof input === 'object' ? input : {};
+      const status = state.status ? String(state.status) : 'idle';
+      const ev = state.event && typeof state.event === 'object' ? state.event : null;
+      const actionId = state.actionId ? String(state.actionId) : '';
+      const target = state.target && typeof state.target === 'object' ? state.target : null;
+      const receipt = state.receipt && typeof state.receipt === 'object' ? state.receipt : null;
+      const observation = state.observation && typeof state.observation === 'object' ? state.observation : null;
+      const message = state.message ? String(state.message) : '';
+      const confirmationExpiresAt = state.confirmationExpiresAt ? String(state.confirmationExpiresAt) : '';
+      const error = state.error && typeof state.error === 'object' ? state.error : null;
+
+      const isConfirmedSuccess = status === 'succeeded' && Boolean(observation && observation.effectApplied === true);
+      const effectiveStatus = status === 'succeeded' && !isConfirmedSuccess ? 'unknown' : status;
+
+      const containerAttrs = {
+        'data-student-view': 'action',
+        'data-status': effectiveStatus,
+      };
+      if (ev && ev.id) {
+        containerAttrs['data-student-action-event'] = String(ev.id);
+      }
+      if (receipt && receipt.requestId) {
+        containerAttrs['data-student-action-request'] = String(receipt.requestId);
+      }
+
+      const container = makeEl('section', null, containerAttrs);
+      container.appendChild(makeEl('strong', '보안 조치 요청 상태 및 처리 결과'));
+
+      if (effectiveStatus === 'idle') {
+        container.appendChild(makeEl('p', '아직 미실행(idle) — 현재 요청된 보안 조치가 없습니다.', { 'data-field': 'action-status-text' }));
+      } else if (effectiveStatus === 'loading') {
+        container.appendChild(makeEl('p', '조치 준비 또는 결과 조회 중(loading) — 완료 아님.', { 'data-field': 'action-status-text' }));
+      } else if (effectiveStatus === 'prepared') {
+        container.appendChild(makeEl('p', '준비됨·미실행(prepared) — 아직 서버로 전달되지 않았습니다.', { 'data-field': 'action-status-text' }));
+        if (confirmationExpiresAt) {
+          container.appendChild(makeEl('p', `확인 기한: ${confirmationExpiresAt}`, { 'data-field': 'action-expires-at' }));
+        }
+        container.appendChild(makeEl('p', '제공 화면의 버튼으로 대상과 조치를 직접 확인한 뒤 집행하세요.'));
+      } else if (effectiveStatus === 'executing') {
+        container.appendChild(makeEl('p', '서버에 전달 중(executing) — 결과가 아직 없습니다(완료 아님).', { 'data-field': 'action-status-text' }));
+      } else if (effectiveStatus === 'pending') {
+        container.appendChild(makeEl('p', '서버 접수·처리 중(pending) — 서버가 받았다는 것(ACK)은 효과가 아니며 완료 아님.', { 'data-field': 'action-status-text' }));
+      } else if (isConfirmedSuccess) {
+        container.appendChild(makeEl('p', '효과 확인(succeeded)', { 'data-field': 'action-status-text' }));
+        container.appendChild(makeEl('p', 'effectApplied: true', { 'data-field': 'action-effect-applied' }));
+        const observedAt = observation && observation.observedAt ? String(observation.observedAt) : '확인 불가';
+        container.appendChild(makeEl('p', `관측 시각: ${observedAt}`, { 'data-field': 'action-observed-at' }));
+      } else if (effectiveStatus === 'denied') {
+        container.appendChild(makeEl('p', `거절(denied)${message ? `: ${message}` : ''}`, { 'data-field': 'action-status-text' }));
+      } else if (effectiveStatus === 'failed') {
+        container.appendChild(makeEl('p', `실패(failed)${message ? `: ${message}` : ''}`, { 'data-field': 'action-status-text' }));
+      } else if (effectiveStatus === 'unknown') {
+        const reason = status === 'succeeded'
+          ? '연동 시스템 효과 확인(effectApplied: true)이 없어 결과 불명(unknown)으로 처리합니다.'
+          : '결과 불명(unknown)';
+        container.appendChild(
+          makeEl('p', `${reason} — 성공이나 효과 없음으로 판단하지 말고, 제공 화면에서 결과만 재조회하세요.`, { 'data-field': 'action-status-text' })
+        );
+      } else if (effectiveStatus === 'expired') {
+        container.appendChild(makeEl('p', '확인 기한 지남(expired) — 다시 준비하세요.', { 'data-field': 'action-status-text' }));
+      } else if (effectiveStatus === 'error') {
+        const code = error && error.code ? String(error.code) : 'UNKNOWN';
+        const errMsg = error && error.message ? String(error.message) : (message || '상세 오류 안내가 없습니다.');
+        const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'action-error' });
+        errBox.appendChild(makeEl('p', '요청 처리 안 됨(error)', { 'data-field': 'action-status-text' }));
+        errBox.appendChild(makeEl('p', `오류 코드: ${code}`));
+        errBox.appendChild(makeEl('p', `오류 메시지: ${errMsg}`));
+        container.appendChild(errBox);
+      } else {
+        container.appendChild(makeEl('p', `상태 확인 불가(${effectiveStatus}) — 결과만 재조회하세요.`, { 'data-field': 'action-status-text' }));
+      }
+
+      // 전달받은 메타데이터만 표시 (없는 값은 지어내지 않음)
+      const metaItems = [];
+      if (ev && ev.id) metaItems.push(`event.id: ${String(ev.id)}`);
+      if (ev && Array.isArray(ev.evidence) && ev.evidence.length > 0) {
+        const evIds = ev.evidence.map((item) => (item && item.id ? String(item.id) : '')).filter(Boolean);
+        if (evIds.length > 0) metaItems.push(`근거 ID: ${evIds.join(', ')}`);
+      }
+      if (actionId) metaItems.push(`actionId: ${actionId}`);
+      if (target && target.id) metaItems.push(`target.id: ${String(target.id)}`);
+      if (target && target.generation !== undefined && target.generation !== null && String(target.generation) !== '') {
+        metaItems.push(`target.generation: ${String(target.generation)}`);
+      }
+      if (receipt && receipt.requestId) metaItems.push(`receipt.requestId: ${String(receipt.requestId)}`);
+      if (receipt && receipt.receiptId) metaItems.push(`receipt.receiptId: ${String(receipt.receiptId)}`);
+      if (receipt && receipt.version !== undefined && receipt.version !== null && String(receipt.version) !== '') {
+        metaItems.push(`receipt.version: ${String(receipt.version)}`);
+      }
+
+      if (metaItems.length > 0) {
+        const ul = makeEl('ul', null, { 'data-field': 'action-meta' });
+        for (const line of metaItems) {
+          ul.appendChild(makeEl('li', line));
+        }
+        container.appendChild(ul);
+      }
+
+      container.appendChild(
+        makeEl('p', '이 화면은 상태 표시 전용이며 버튼을 만들지 않습니다. 실제 확인·전달·결과 재조회·취소는 제공 화면 버튼을 사용하세요. 조치 화면 취소는 서버에 전달된 조치 효과를 되돌리지 않습니다.')
+      );
+
+      return container;
+    },
   };
 }
