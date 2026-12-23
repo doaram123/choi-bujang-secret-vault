@@ -778,7 +778,7 @@ export function createStudentView() {
       } else if (upperCode.includes('QUOTA') || upperCode.includes('LIMIT') || upperCode.includes('BUDGET') || upperCode.includes('USAGE')) {
         category = '사용량·이용 한도';
         guidance = '반 사용량 또는 이용 한도를 초과했습니다. 담당자에게 확인을 요청하세요.';
-      } else if (upperCode.includes('WINDOW') || upperCode.includes('HOURS') || upperCode.includes('TIME_RESTRICT')) {
+      } else if (upperCode.includes('SESSION_CLOSED') || upperCode.includes('WINDOW') || upperCode.includes('HOURS') || upperCode.includes('TIME_RESTRICT')) {
         category = '이용 시간 아님';
         guidance = '현재 AI 이용 시간이 아닙니다. 이용 시간을 확인하세요.';
       } else if (upperCode.includes('RATE') || upperCode.includes('429') || upperCode.includes('TIMEOUT') || upperCode.includes('NETWORK') || upperCode.includes('FETCH')) {
