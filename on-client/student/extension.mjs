@@ -688,7 +688,141 @@ export function createStudentView() {
 
       return container;
     },
-    renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
+    renderVulnerabilities(input = {}) {
+      const state = input && typeof input === 'object' ? input : {};
+      const status = state.status ? String(state.status) : 'idle';
+      const mode = state.mode ? String(state.mode) : 'unknown';
+      const data = state.data && typeof state.data === 'object' ? state.data : null;
+      const error = state.error && typeof state.error === 'object' ? state.error : null;
+
+      const container = makeEl('section', null, {
+        'data-student-view': 'vulnerabilities',
+        'data-status': status,
+        'data-mode': mode,
+      });
+
+      container.appendChild(makeEl('strong', '사용 라이브러리 및 취약점 조회 결과(OSV)'));
+
+      if (status === 'idle') {
+        container.appendChild(makeEl('p', '조회 전(idle) — 아직 설치 패키지 취약점 조회를 실행하지 않았습니다.', { 'data-field': 'vuln-status-text' }));
+        return container;
+      }
+
+      if (status === 'loading') {
+        container.appendChild(makeEl('p', '조회 중(loading) — package-lock.json 기준 버전을 OSV와 대조하고 있습니다. 이전 결과 표는 표시되지 않습니다.', { 'data-field': 'vuln-status-text' }));
+        return container;
+      }
+
+      if (status === 'error') {
+        const code = error && error.code ? String(error.code) : 'UNKNOWN';
+        const message = error && error.message ? String(error.message) : '상세 오류 안내가 없습니다.';
+        const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'vuln-error' });
+        errBox.appendChild(makeEl('p', `조회 실패(error): ${message}`, { 'data-field': 'vuln-status-text' }));
+        errBox.appendChild(makeEl('p', `오류 코드: ${code}`));
+        errBox.appendChild(makeEl('p', '조회 실패는 취약점 없음이 아닙니다. 이전 결과 표는 표시되지 않으며, 다시 조회하려면 버튼을 직접 눌러 주세요.'));
+        container.appendChild(errBox);
+        return container;
+      }
+
+      if (status !== 'ok' || !data) {
+        container.appendChild(makeEl('p', `확인 불가(${status}) — 조회 결과를 확인할 수 없습니다. 취약점 없음이 아닙니다.`, { 'data-field': 'vuln-status-text' }));
+        return container;
+      }
+
+      const overallStatusMap = {
+        complete: '모두 조회(complete)',
+        partial: '일부 조회 실패(partial)',
+        not_checked: '아직 조회 안 함(not_checked)',
+        not_configured: '조회 준비 미완료(not_configured)',
+        unverifiable: 'lock 파일 확인 불가(unverifiable)',
+      };
+      const rawOverallStatus = data.status ? String(data.status) : 'unverifiable';
+      const overallLabel = overallStatusMap[rawOverallStatus] || `확인 불가(${rawOverallStatus})`;
+
+      container.appendChild(makeEl('p', `전체 조회 상태: ${overallLabel}`, { 'data-field': 'vuln-overall-status' }));
+      if (rawOverallStatus === 'not_configured') {
+        container.appendChild(makeEl('p', '조회 대상 프로젝트 설정이 필요합니다. 이는 취약점 없음이 아닙니다.'));
+      } else if (rawOverallStatus === 'not_checked') {
+        container.appendChild(makeEl('p', '승인된 공개 조회 대상이 없거나 아직 조회하지 않았습니다. 이는 취약점 없음이 아닙니다.'));
+      } else if (rawOverallStatus === 'partial') {
+        container.appendChild(makeEl('p', '일부 패키지 조회에 실패했습니다. 이미 받은 취약점 ID는 지우지 않고 아래에 유지합니다.'));
+      } else if (rawOverallStatus === 'unverifiable') {
+        container.appendChild(makeEl('p', 'lock 파일을 확인할 수 없습니다. 이는 취약점 없음이 아닙니다.'));
+      }
+
+      const metaLines = [];
+      if (data.lockfileVersion !== undefined && data.lockfileVersion !== null && String(data.lockfileVersion) !== '') {
+        metaLines.push(`lockfileVersion: ${String(data.lockfileVersion)}`);
+      }
+      if (data.lockfileHash) {
+        metaLines.push(`lockfileHash: ${String(data.lockfileHash)}`);
+      }
+      if (data.checkedAt) {
+        metaLines.push(`checkedAt: ${String(data.checkedAt)}`);
+      }
+      if (metaLines.length > 0) {
+        const metaUl = makeEl('ul', null, { 'data-field': 'vuln-meta' });
+        for (const line of metaLines) {
+          metaUl.appendChild(makeEl('li', line));
+        }
+        container.appendChild(metaUl);
+      }
+
+      const packages = Array.isArray(data.packages) ? data.packages : [];
+      if (packages.length === 0) {
+        container.appendChild(makeEl('p', '표시할 패키지 조회 결과가 없습니다.', { 'data-field': 'vuln-empty' }));
+      } else {
+        const list = makeEl('div', null, { 'data-field': 'vuln-packages' });
+        for (const pkg of packages) {
+          if (!pkg || typeof pkg !== 'object') continue;
+          const pkgName = pkg.name ? String(pkg.name) : '이름 없음';
+          const pkgVersion = pkg.version ? String(pkg.version) : '버전 확인 불가';
+          const pkgStatus = pkg.status ? String(pkg.status) : 'unverifiable';
+          const pkgSource = pkg.source ? String(pkg.source) : '확인 불가';
+          const pkgCheckedAt = pkg.checkedAt ? String(pkg.checkedAt) : '확인 불가';
+          const vulns = Array.isArray(pkg.vulnerabilities) ? pkg.vulnerabilities : [];
+
+          let statusLabel = `조회 확인 불가(${pkgStatus})`;
+          if (pkgStatus === 'known_vulnerabilities') {
+            statusLabel = '알려진 항목 있음(known_vulnerabilities)';
+          } else if (pkgStatus === 'none_found') {
+            statusLabel = '알려진 항목 없음(none_found) — 조회 범위에서 알려진 항목이 없다는 뜻이며 전체 안전 보장은 아님';
+          } else if (pkgStatus === 'unverifiable' && vulns.length > 0) {
+            statusLabel = '일부 확인·전체 조회 확인 불가(unverifiable)';
+          } else if (pkgStatus === 'unverifiable') {
+            statusLabel = '조회 확인 불가(unverifiable) — 취약점 없음이 아님';
+          }
+
+          const row = makeEl('article', null, {
+            'data-student-package-name': pkgName,
+            'data-student-package-version': pkgVersion,
+            'data-package-status': pkgStatus,
+          });
+          row.appendChild(makeEl('strong', `${pkgName}@${pkgVersion}`));
+          row.appendChild(makeEl('p', `상태: ${statusLabel}`));
+          row.appendChild(makeEl('p', `출처(source): ${pkgSource} · 확인 시각(checkedAt): ${pkgCheckedAt}`));
+
+          if (vulns.length > 0) {
+            const vUl = makeEl('ul', null, { 'data-field': 'package-vulnerabilities' });
+            for (const v of vulns) {
+              const vid = v && v.id ? String(v.id) : 'ID 없음';
+              const vmod = v && v.modified ? String(v.modified) : '수정 시각 없음';
+              vUl.appendChild(makeEl('li', `${vid} (modified: ${vmod})`));
+            }
+            row.appendChild(vUl);
+          }
+
+          list.appendChild(row);
+        }
+        container.appendChild(list);
+      }
+
+      container.appendChild(
+        makeEl('p', 'OSV는 알려진 취약점 데이터베이스입니다. 조회 결과가 없다는 사실만으로 해당 패키지나 앱 전체가 안전하다고 보장할 수 없습니다.')
+      );
+
+      return container;
+    },
     renderAiConnection(input = {}) {
       const state = input && typeof input === 'object' ? input : {};
       const status = state.status || 'idle';
