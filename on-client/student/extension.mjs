@@ -689,8 +689,162 @@ export function createStudentView() {
       return container;
     },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
-    renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
-    renderExplanation() { return '학생 구현 대기: 선택한 사건의 근거·규칙·현재 상태와 AI 설명을 연결하세요. 제안은 자동 실행하지 않습니다.'; },
+    renderAiConnection(input = {}) {
+      const state = input && typeof input === 'object' ? input : {};
+      const status = state.status || 'idle';
+      const mode = state.mode || 'unknown';
+      const data = state.data && typeof state.data === 'object' ? state.data : null;
+      const error = state.error && typeof state.error === 'object' ? state.error : null;
+      const checkedAt = state.checkedAt ? String(state.checkedAt) : '';
+
+      const container = makeEl('section', null, {
+        'data-student-view': 'ai-connection',
+        'data-status': String(status),
+        'data-mode': String(mode),
+      });
+
+      const header = makeEl('div', null, { 'data-role': 'ai-connection-header' });
+      header.appendChild(makeEl('strong', 'AI 연결 점검 상태'));
+      container.appendChild(header);
+
+      if (status === 'idle') {
+        container.appendChild(makeEl('p', 'AI 연결 점검 전', { 'data-field': 'ai-status-text' }));
+        container.appendChild(
+          makeEl('p', '아직 현재 API 연결 점검을 실행하지 않았습니다. 이전 점검 결과는 표시되지 않으며, 점검은 버튼을 직접 눌러 시작합니다.')
+        );
+        return container;
+      }
+
+      if (status === 'loading') {
+        container.appendChild(makeEl('p', 'AI 연결 점검 중', { 'data-field': 'ai-status-text' }));
+        container.appendChild(
+          makeEl('p', '앱 서버를 통해 연결 상태를 확인하고 있습니다. 취소하면 늦게 온 응답은 현재 결과로 반영하지 않습니다.')
+        );
+        return container;
+      }
+
+      if (status === 'ok') {
+        const authType = data && data.audienceAuthorization === 'verified' ? 'verified' : 'test';
+        const authLabel = authType === 'verified'
+          ? '앱 권한 확인 후 점검(verified)'
+          : '시험 연결 점검(test)';
+
+        container.appendChild(makeEl('p', `연결 점검 완료 · ${authLabel}`, { 'data-field': 'ai-status-text' }));
+
+        const ul = makeEl('ul', null, { 'data-field': 'ai-meta' });
+        const modelCountText = data && typeof data.modelCount === 'number'
+          ? String(data.modelCount)
+          : '확인 불가';
+        ul.appendChild(makeEl('li', `modelCount: ${modelCountText}`));
+        ul.appendChild(makeEl('li', `checkedAt: ${checkedAt || '확인 불가'}`));
+        if (data && data.help) {
+          ul.appendChild(makeEl('li', `안내: ${String(data.help)}`));
+        }
+        container.appendChild(ul);
+
+        container.appendChild(
+          makeEl('p', '연결 점검만 완료했으며, 사건 설명은 아직 실행하지 않았습니다. 모델 목록 응답만으로 사건 설명이 완료된 것은 아닙니다.', { 'data-field': 'ai-explanation-notice' })
+        );
+        container.appendChild(
+          makeEl('p', '자동으로 다시 점검하지 않습니다. 다시 점검하려면 사용자가 버튼을 직접 눌러 주세요.')
+        );
+        return container;
+      }
+
+      // status === 'error'
+      const code = error && error.code ? String(error.code) : 'UNKNOWN';
+      const upperCode = code.toUpperCase();
+      const safeMessage = error && typeof error.message === 'string' && error.message.trim()
+        ? error.message.trim()
+        : '상세 오류 안내가 없습니다.';
+
+      let category = '확인 불가';
+      let guidance = '담당자에게 계정 연결과 앱 권한 확인을 요청하세요.';
+
+      if (
+        upperCode.includes('LOGIN_REQUIRED') ||
+        upperCode.includes('PROVISIONING_PENDING') ||
+        upperCode.includes('PENDING') ||
+        upperCode.includes('UNVERIFIED')
+      ) {
+        category = '권한 준비 중·확인 불가';
+        guidance = '학생 잘못이 아닙니다. 담당자에게 계정 연결과 앱 권한 확인을 요청하세요.';
+      } else if (upperCode.includes('AUTH') || upperCode.includes('TOKEN') || upperCode.includes('UNAUTH')) {
+        category = '인증 실패';
+        guidance = '계정 연결을 다시 확인하고, 계속되면 담당자에게 확인을 요청하세요.';
+      } else if (upperCode.includes('FORBIDDEN') || upperCode.includes('ACCESS') || upperCode.includes('DENIED') || upperCode.includes('PERMISSION')) {
+        category = '접근 제한';
+        guidance = '계정 연결을 다시 확인하고, 담당자에게 앱 권한 확인을 요청하세요.';
+      } else if (upperCode.includes('QUOTA') || upperCode.includes('LIMIT') || upperCode.includes('BUDGET') || upperCode.includes('USAGE')) {
+        category = '사용량·이용 한도';
+        guidance = '반 사용량 또는 이용 한도를 초과했습니다. 담당자에게 확인을 요청하세요.';
+      } else if (upperCode.includes('WINDOW') || upperCode.includes('HOURS') || upperCode.includes('TIME_RESTRICT')) {
+        category = '이용 시간 아님';
+        guidance = '현재 AI 이용 시간이 아닙니다. 이용 시간을 확인하세요.';
+      } else if (upperCode.includes('RATE') || upperCode.includes('429') || upperCode.includes('TIMEOUT') || upperCode.includes('NETWORK') || upperCode.includes('FETCH')) {
+        category = '요청 제한·시간 초과·네트워크';
+        guidance = '잠시 뒤 직접 다시 점검 버튼을 눌러 주세요.';
+      } else if (upperCode.includes('CANCEL') || upperCode.includes('ABORT')) {
+        category = '취소';
+        guidance = '취소됨. 이전 결과는 현재 결과가 아닙니다. 필요하면 직접 다시 점검하세요.';
+      } else if (upperCode.includes('MODEL')) {
+        category = '쓸 수 있는 모델 없음';
+        guidance = '담당자에게 모델 허용 설정 확인을 요청하세요.';
+      }
+
+      const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'ai-error' });
+      errBox.appendChild(makeEl('strong', `AI 연결 점검 오류 · ${category}`));
+      errBox.appendChild(makeEl('p', `오류 코드: ${code}`));
+      errBox.appendChild(makeEl('p', `안내 메시지: ${safeMessage}`));
+      errBox.appendChild(makeEl('p', `조치 안내: ${guidance}`));
+      errBox.appendChild(makeEl('p', '자동으로 다시 점검하지 않습니다. 다시 점검은 사용자가 버튼을 직접 눌러야 합니다.'));
+      container.appendChild(errBox);
+
+      return container;
+    },
+    renderExplanation(input = {}) {
+      const state = input && typeof input === 'object' ? input : {};
+      const ev = state.event && typeof state.event === 'object' ? state.event : null;
+      const explanation = state.explanation && typeof state.explanation === 'object' ? state.explanation : {};
+      const checkedAt = state.checkedAt ? String(state.checkedAt) : '';
+      const status = explanation.status || 'idle';
+
+      const container = makeEl('section', null, {
+        'data-student-view': 'explanation',
+        'data-status': String(status),
+      });
+
+      if (status === 'ok' && ev && ev.id) {
+        container.setAttribute('data-student-explanation-event', String(ev.id));
+        container.appendChild(makeEl('strong', 'AI 사건 설명 결과'));
+        container.appendChild(makeEl('p', `사건 ID: ${String(ev.id)}`, { 'data-field': 'explanation-event-id' }));
+        const summary = explanation.data && explanation.data.summary
+          ? String(explanation.data.summary)
+          : '요약 정보 없음';
+        container.appendChild(makeEl('p', summary, { 'data-field': 'explanation-summary' }));
+        if (checkedAt) {
+          container.appendChild(makeEl('p', `확인 시각: ${checkedAt}`));
+        }
+        return container;
+      }
+
+      if (status === 'error') {
+        const err = explanation.error && typeof explanation.error === 'object' ? explanation.error : {};
+        const code = err.code ? String(err.code) : 'UNKNOWN';
+        const message = err.message ? String(err.message) : '상세 오류 안내가 없습니다.';
+        const errBox = makeEl('div', null, { role: 'alert', 'data-field': 'explanation-error' });
+        errBox.appendChild(makeEl('strong', 'AI 사건 설명 실패'));
+        errBox.appendChild(makeEl('p', `오류 코드: ${code}`));
+        errBox.appendChild(makeEl('p', `안내 메시지: ${message}`));
+        errBox.appendChild(makeEl('p', '기존 보안 기록은 그대로 유지됩니다.'));
+        container.appendChild(errBox);
+        return container;
+      }
+
+      container.appendChild(makeEl('strong', 'AI 사건 설명 대기 중'));
+      container.appendChild(makeEl('p', '보안 기록에서 사건 설명을 따로 요청하면 결과가 표시됩니다.'));
+      return container;
+    },
     renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
   };
 }
