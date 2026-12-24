@@ -1,4 +1,4 @@
-# 케셰브(KESHEV) 학생용 실행 설명서 (STUDENT RUNBOOK)
+﻿# 케셰브(KESHEV) 학생용 실행 설명서 (STUDENT RUNBOOK)
 
 이 문서는 ALEPH 4차 방어전 보안 Agent **케셰브(KESHEV)** 프로젝트를 다른 사람이 실제 작업 위치와 실행 명령을 확인하며 실행·점검할 수 있도록 작성한 학생용 실행 설명서입니다.
 
@@ -24,7 +24,7 @@
 PowerShell을 여는 최상위 작업 폴더는 다음과 같습니다.
 
 ```text
-C:\Users\doara\Desktop\choi-bujang-secret-vault
+<프로젝트-루트-경로>\choi-bujang-secret-vault
 ```
 
 | 경로 | 구분 | 설명 |
@@ -42,7 +42,7 @@ C:\Users\doara\Desktop\choi-bujang-secret-vault
 
 1. **PowerShell 열기:** VS Code 통합 터미널(PowerShell) 또는 새 PowerShell 창을 열고 작업 폴더로 이동합니다.
    ```powershell
-   Set-Location "C:\Users\doara\Desktop\choi-bujang-secret-vault"
+   Set-Location "<프로젝트-루트-경로>\choi-bujang-secret-vault"
    ```
 2. **실행 (권장 도구 사용):**
    - `start-alekov.ps1`을 통해 로컬 앱 서버를 실행합니다. (`npm start`로 실행하면 `NATIVE_HOST_DISABLED` 오류가 발생합니다.)
