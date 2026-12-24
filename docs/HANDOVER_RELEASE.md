@@ -1,4 +1,4 @@
-# 케셰브(KESHEV) 최종 인수인계 및 재현 기록 (HANDOVER & RELEASE)
+﻿# 케셰브(KESHEV) 최종 인수인계 및 재현 기록 (HANDOVER & RELEASE)
 
 이 문서는 ALEPH 4차 방어전 보안 Agent **케셰브(KESHEV)**의 22단계(재현 가능한 최종 인수인계) 제출을 위해 작성한 학생 실행 결과·버전 기록 문서입니다.
 
@@ -17,7 +17,7 @@
 1. **원본 폴더 보존:** 기존 작업 폴더(`choi-bujang-secret-vault`)와 Git 기록을 그대로 유지합니다.
 2. **새 빈 폴더에 동일 커밋 복제:**
    ```powershell
-   git clone [https://github.com/doaram123/choi-bujang-secret-vault.git](https://github.com/doaram123/choi-bujang-secret-vault.git) keshev-repro
+   git clone https://github.com/doaram123/choi-bujang-secret-vault.git keshev-repro
    Set-Location keshev-repro
    git checkout <제출할-40자리-커밋-해시>
    ```
