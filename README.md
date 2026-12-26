@@ -40,15 +40,18 @@
 - Supabase Auth 이메일·비밀번호 로그인 및 로그아웃 적용
 - `src/verify-login.mjs` 기반 서버 API(`GET/POST /api/notes`, `GET/PUT/DELETE /api/notes/:id`) 토큰 검증
 - 다시 실행: `npm install` 후 `npm run build` 및 `npm run bundle`
-## 4?? ???
-- ???? `owner_id` ??? ??(`GET/POST /api/notes`, `GET/PUT/DELETE /api/notes/:id`) ??
-- Supabase `public.notes` ??? RLS(`auth.uid() = owner_id`) ? `authenticated` ?? ?? ??
-- ?? ??: `npm install` ? `npm run build` ? `npm run bundle`
 
-## 5?? ???
-- ????? ?? ??? Vercel ?? ??(`/api/auth`, `/api/notes`, `/api/notes/:id`)? ??? ? ?? ?? ? ?? ? ??
-- `aleph.config.json`? `originalApiUrl` ? `allowedRoutes` ??, `public.notes` ?? ?? ??
-- ?? ??: `npm install` ? `npm run build` ? `npm run bundle`
+## 4단계 저장점
+
+- 모든 노트 `owner_id` 소유자 검증(`GET/POST /api/notes`, `GET/PUT/DELETE /api/notes/:id`) 적용
+- Supabase `public.notes` 테이블 RLS(`auth.uid() = owner_id`) 및 `authenticated` 권한 정책 적용
+- 다시 실행: `npm install` 후 `npm run build` 및 `npm run bundle`
+
+## 5단계 저장점
+
+- 프론트엔드 및 서버 Vercel 배포 적용(`/api/auth`, `/api/notes`, `/api/notes/:id`) 및 실제 웹 환경 동작 검증 완료
+- `aleph.config.json`에 `originalApiUrl` 및 `allowedRoutes` 설정, `public.notes` 연동 확인 완료
+- 다시 실행: `npm install` 후 `npm run build` 및 `npm run bundle`
 
 ## 7단계 저장점
 - src/decider.mjs에 신뢰 신호 출처 검증 및 복합 이상 접속 시 step_up_required 규칙 추가
